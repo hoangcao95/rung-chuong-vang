@@ -123,7 +123,7 @@
       </button>
 
       <p class="how-to">
-        Bé nghe câu hỏi rồi bấm <b class="t-true">ĐÚNG</b> hoặc <b class="t-false">SAI</b>.
+        Bé nghe câu hỏi rồi chọn đáp án <b class="t-a">A</b>, <b class="t-b">B</b> hoặc <b class="t-c">C</b>.
         Trả lời hết các câu hỏi để rung chuông vàng nhé!
       </p>
 
@@ -212,16 +212,21 @@
         </article>
       </div>
 
-      <div class="answers">
-        <button class="answer answer-true" id="btn-true" type="button">
-          <span class="answer-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
-          <span class="answer-label">ĐÚNG</span>
-          <kbd class="answer-key">phím D</kbd>
+      <div class="answers" id="answers">
+        <button class="choice choice-a" type="button">
+          <span class="choice-letter">A</span>
+          <span class="choice-text"></span>
+          <kbd class="answer-key">phím A</kbd>
         </button>
-        <button class="answer answer-false" id="btn-false" type="button">
-          <span class="answer-icon"><svg class="icon" aria-hidden="true"><use href="#i-cross"/></svg></span>
-          <span class="answer-label">SAI</span>
-          <kbd class="answer-key">phím S</kbd>
+        <button class="choice choice-b" type="button">
+          <span class="choice-letter">B</span>
+          <span class="choice-text"></span>
+          <kbd class="answer-key">phím B</kbd>
+        </button>
+        <button class="choice choice-c" type="button">
+          <span class="choice-letter">C</span>
+          <span class="choice-text"></span>
+          <kbd class="answer-key">phím C</kbd>
         </button>
       </div>
 

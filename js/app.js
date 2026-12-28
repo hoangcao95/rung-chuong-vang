@@ -7,8 +7,19 @@
   var COUNTS = [5, 10, 15, 20];
   var TIMES = [0, 10, 15, 20, 30];
   var RING_LENGTH = 326.73; // chu vi vòng đếm giờ: 2 * PI * 52
+  var LETTERS = ['A', 'B', 'C'];
+  var LEVEL_SHARE = [0.4, 0.4, 0.2]; // tỉ lệ câu dễ, vừa, khó trong một lượt chơi
+  var MATH_SHARE = 0.5;              // tỉ lệ câu toán tư duy trong một lượt chơi
 
-  // Tránh mở đầu bằng "Đúng rồi" / "Sai rồi" để bé không nhầm với đáp án ĐÚNG / SAI.
+  // Nhận biết emoji: phóng to đáp án chỉ có hình, và bỏ emoji khi đọc to.
+  var EMOJI_TEST = null;
+  var EMOJI_STRIP = null;
+  try {
+    EMOJI_TEST = new RegExp('\\p{Extended_Pictographic}', 'u');
+    EMOJI_STRIP = new RegExp('[\\p{Extended_Pictographic}\\u200d\\ufe0f\\u20e3\\u{1F3FB}-\\u{1F3FF}]', 'gu');
+  } catch (e) { /* trình duyệt quá cũ: bỏ qua phần này */ }
+  var READABLE = /[0-9A-Za-z\u00C0-\u024F\u1E00-\u1EFF]/;
+
   var PRAISE = [
     'Hoan hô! Bé giỏi quá!',
     'Chính xác! Bé giỏi lắm!',
@@ -42,8 +53,7 @@
     qArt: $('q-art'),
     qText: $('q-text'),
     btnListen: $('btn-listen'),
-    btnTrue: $('btn-true'),
-    btnFalse: $('btn-false'),
+    choiceBtns: Array.prototype.slice.call(document.querySelectorAll('#answers .choice')),
     feedback: $('feedback'),
     fbIcon: $('fb-icon'),
     fbTitle: $('fb-title'),
@@ -135,13 +145,42 @@
 
   /* ---------------- Câu hỏi ---------------- */
 
+  /* Trả về lỗi của câu hỏi (chuỗi rỗng nếu câu hỏi hợp lệ). */
+  function checkQuestion(q) {
+    if (!q || typeof q.text !== 'string' || !q.text.trim()) return 'thiếu "text"';
+    if (!Array.isArray(q.choices) || q.choices.length !== 3) return 'cần đúng 3 đáp án trong "choices"';
+    var seen = Object.create(null);
+    for (var i = 0; i < 3; i++) {
+      var c = q.choices[i];
+      if (typeof c !== 'string' || !c.trim()) return 'có đáp án bị trống';
+      if (seen[c.trim()]) return 'có 2 đáp án giống nhau';
+      seen[c.trim()] = true;
+    }
+    if (typeof q.answer !== 'string' || !seen[q.answer.trim()]) return '"answer" phải viết giống hệt một đáp án trong "choices"';
+    return '';
+  }
+
   function validQuestions() {
     var list = Array.isArray(window.QUESTIONS) ? window.QUESTIONS : [];
     return list.filter(function (q, i) {
-      var ok = q && typeof q.text === 'string' && q.text.trim() !== '' && typeof q.answer === 'boolean';
-      if (!ok) console.warn('Bỏ qua câu hỏi thứ ' + (i + 1) + ': cần có "text" và "answer" (true hoặc false).', q);
-      return ok;
+      var problem = checkQuestion(q);
+      if (problem) console.warn('Bỏ qua câu hỏi thứ ' + (i + 1) + ': ' + problem + '.', q);
+      return !problem;
     });
+  }
+
+  function stripEmoji(s) {
+    s = String(s);
+    if (EMOJI_STRIP) s = s.replace(EMOJI_STRIP, '');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  function isEmojiOnly(s) {
+    return !!EMOJI_TEST && EMOJI_TEST.test(s) && stripEmoji(s) === '';
+  }
+
+  function isMath(q) {
+    return /^toán/i.test(String(q.topic || '').trim());
   }
 
   function shuffle(list) {
@@ -153,16 +192,28 @@
     return a;
   }
 
-  /* Chọn ngẫu nhiên n câu trong danh sách, số câu ĐÚNG và SAI gần bằng nhau. */
-  function pickBalanced(list, n) {
-    var trues = shuffle(list.filter(function (q) { return q.answer === true; }));
-    var falses = shuffle(list.filter(function (q) { return q.answer === false; }));
-    var total = Math.min(n, list.length);
-    var nTrue = Math.floor(total / 2) + (total % 2 && Math.random() < 0.5 ? 1 : 0);
-    nTrue = Math.min(nTrue, trues.length);
-    var nFalse = Math.min(total - nTrue, falses.length);
-    nTrue = Math.min(total - nFalse, trues.length);
-    return shuffle(trues.slice(0, nTrue).concat(falses.slice(0, nFalse)));
+  function sum(list) {
+    return list.reduce(function (a, b) { return a + b; }, 0);
+  }
+
+  /* Chia count thành các phần theo tỉ lệ weights, tổng đúng bằng count. */
+  function allocate(count, weights) {
+    var total = sum(weights);
+    if (!total) return weights.map(function () { return 0; });
+    var exact = weights.map(function (w) { return count * w / total; });
+    var result = exact.map(function (x) { return Math.floor(x); });
+    var left = count - sum(result);
+    exact.map(function (x, i) { return { i: i, frac: x - Math.floor(x) }; })
+      .sort(function (a, b) { return b.frac - a.frac || a.i - b.i; })
+      .slice(0, left)
+      .forEach(function (o) { result[o.i]++; });
+    return result;
+  }
+
+  /* Đảo thứ tự đáp án để đáp án đúng không luôn nằm ở một chỗ. */
+  function prepareQuestion(q) {
+    var options = shuffle(q.choices.map(function (c) { return c.trim(); }));
+    return Object.assign({}, q, { options: options, correctIndex: options.indexOf(q.answer.trim()) });
   }
 
   /* Độ khó: 1 = dễ, 2 = vừa, 3 = khó. Câu không ghi độ khó tính là vừa. */
@@ -170,31 +221,36 @@
     return q.level === 1 || q.level === 3 ? q.level : 2;
   }
 
-  /* Chọn n câu cho một lượt chơi và xếp từ dễ đến khó:
-     khoảng 40% câu dễ, 40% câu vừa, 20% câu khó. */
+  /* Chọn n câu cho một lượt chơi và xếp từ dễ đến khó (40% dễ, 40% vừa,
+     20% khó). Một nửa số câu là toán tư duy, xen kẽ với các chủ đề khác. */
   function pickQuestions(bank, n) {
     var total = Math.min(n, bank.length);
     var groups = [1, 2, 3].map(function (lv) {
       return bank.filter(function (q) { return levelOf(q) === lv; });
     });
-    var easy = Math.round(total * 0.4);
-    var hard = Math.round(total * 0.2);
-    var want = [easy, total - easy - hard, hard];
 
-    // Mức nào không đủ câu thì lấy bù từ mức khác, ưu tiên mức vừa.
-    var take = want.map(function (w, i) { return Math.min(w, groups[i].length); });
-    var missing = total - take[0] - take[1] - take[2];
+    // Số câu mỗi mức. Mức nào không đủ câu thì lấy bù từ mức khác, ưu tiên mức vừa.
+    var take = allocate(total, LEVEL_SHARE).map(function (w, i) { return Math.min(w, groups[i].length); });
+    var missing = total - sum(take);
     [1, 0, 2].forEach(function (i) {
       var extra = Math.min(missing, groups[i].length - take[i]);
       take[i] += extra;
       missing -= extra;
     });
 
+    // Số câu toán tư duy ở mỗi mức.
+    var mathTake = allocate(Math.round(total * MATH_SHARE), take);
+
     var picked = [];
     groups.forEach(function (group, i) {
-      picked = picked.concat(pickBalanced(group, take[i]));
+      var math = shuffle(group.filter(isMath));
+      var other = shuffle(group.filter(function (q) { return !isMath(q); }));
+      var nMath = Math.min(mathTake[i], math.length);
+      var nOther = Math.min(take[i] - nMath, other.length);
+      nMath = Math.min(take[i] - nOther, math.length); // thiếu câu chủ đề khác thì thêm câu toán
+      picked = picked.concat(shuffle(math.slice(0, nMath).concat(other.slice(0, nOther))));
     });
-    return picked;
+    return picked.map(prepareQuestion);
   }
 
   function pick(list) {
@@ -268,8 +324,21 @@
     }
   }
 
+  /* Lời đọc câu hỏi: đọc cả 3 đáp án nếu đáp án là chữ hoặc số.
+     Nếu có đáp án chỉ là hình, chỉ hỏi "Bé chọn A, B hay C?". */
   function questionSpeech(q) {
-    return 'Câu ' + (state.index + 1) + '. ' + q.text + ' Đúng hay sai?';
+    var spoken = q.options.map(stripEmoji);
+    var readable = spoken.every(function (t) { return READABLE.test(t); });
+    var options = readable
+      ? spoken.map(function (t, i) { return LETTERS[i] + ', ' + t + '.'; }).join(' ')
+      : 'Bé chọn A, B hay C?';
+    return 'Câu ' + (state.index + 1) + '. ' + stripEmoji(q.text) + ' ' + options;
+  }
+
+  function fillChoice(btn, text, i, many) {
+    btn.querySelector('.choice-text').textContent = text;
+    btn.dataset.kind = isEmojiOnly(text) ? (many ? 'emoji-many' : 'emoji') : 'text';
+    btn.setAttribute('aria-label', 'Đáp án ' + LETTERS[i] + ': ' + (stripEmoji(text) || text));
   }
 
   function renderQuestion(q) {
@@ -282,9 +351,12 @@
     renderArt(q);
     updateDots();
 
-    [el.btnTrue, el.btnFalse].forEach(function (b) {
+    // Nếu có đáp án là nhóm nhiều hình, mọi đáp án dùng cùng cỡ hình để bé so sánh cho đúng.
+    var many = q.options.some(function (t) { return isEmojiOnly(t) && t.split(/\s+/).length > 2; });
+    el.choiceBtns.forEach(function (b, i) {
       b.disabled = false;
       b.classList.remove('is-dim', 'is-right', 'is-chosen-wrong');
+      fillChoice(b, q.options[i], i, many);
     });
     restartAnimation(el.card, 'is-entering');
   }
@@ -308,7 +380,7 @@
   function renderEmoji(box, text) {
     box.textContent = '';
     var parts = String(text).trim().split(/\s+/);
-    box.dataset.count = String(Math.min(parts.length, 6));
+    box.dataset.count = String(Math.min(parts.length, 8));
     parts.forEach(function (part, i) {
       var span = document.createElement('span');
       span.className = 'q-emoji';
@@ -331,7 +403,7 @@
     answer(value);
   }
 
-  /* value: true (ĐÚNG), false (SAI) hoặc null (hết giờ) */
+  /* value: vị trí đáp án bé chọn (0 = A, 1 = B, 2 = C) hoặc null (hết giờ) */
   function answer(value) {
     if (state.phase !== 'question') return;
     state.phase = 'feedback';
@@ -340,17 +412,17 @@
     Speech.cancel();
 
     var q = state.questions[state.index];
-    var kind = value === null ? 'timeout' : (value === q.answer ? 'correct' : 'wrong');
+    var kind = value === null ? 'timeout' : (value === q.correctIndex ? 'correct' : 'wrong');
     state.results[state.index] = kind;
     if (kind === 'correct') state.score++;
 
-    var rightBtn = q.answer ? el.btnTrue : el.btnFalse;
-    var otherBtn = q.answer ? el.btnFalse : el.btnTrue;
-    el.btnTrue.disabled = true;
-    el.btnFalse.disabled = true;
-    rightBtn.classList.add('is-right');
-    otherBtn.classList.add('is-dim');
-    if (kind === 'wrong') otherBtn.classList.add('is-chosen-wrong');
+    var rightBtn = el.choiceBtns[q.correctIndex];
+    el.choiceBtns.forEach(function (b, i) {
+      b.disabled = true;
+      if (i === q.correctIndex) b.classList.add('is-right');
+      else b.classList.add('is-dim');
+      if (kind === 'wrong' && i === value) b.classList.add('is-chosen-wrong');
+    });
     updateDots();
 
     if (kind === 'correct') {
@@ -384,14 +456,16 @@
       title = 'Hết giờ rồi!';
       icon = '⏰';
     }
-    var answerWord = q.answer ? 'ĐÚNG' : 'SAI';
+    var letter = LETTERS[q.correctIndex];
+    var correctText = q.options[q.correctIndex];
+    var spokenAnswer = stripEmoji(correctText);
     var isLast = state.index >= state.questions.length - 1;
 
     el.feedback.className = 'feedback is-' + kind;
     el.fbIcon.textContent = icon;
     el.fbTitle.textContent = title;
-    el.fbBadge.textContent = answerWord;
-    el.fbBadge.className = 'badge ' + (q.answer ? 'is-true' : 'is-false');
+    el.fbBadge.textContent = letter + '. ' + correctText;
+    el.fbBadge.className = 'badge is-' + letter.toLowerCase();
     el.fbExplain.textContent = q.explain || '';
     el.fbExplain.hidden = !q.explain;
     el.btnNextLabel.textContent = isLast ? 'Xem kết quả' : 'Câu tiếp theo';
@@ -400,7 +474,9 @@
 
     if (canRead()) {
       var say = title + ' ';
-      if (kind !== 'correct') say += 'Đáp án là ' + (q.answer ? 'Đúng' : 'Sai') + '. ';
+      if (kind !== 'correct') {
+        say += 'Đáp án là ' + letter + (READABLE.test(spokenAnswer) ? ', ' + spokenAnswer : '') + '. ';
+      }
       Speech.speak(say + (q.explain || ''));
     }
   }
@@ -574,8 +650,9 @@
   function bindEvents() {
     el.btnStart.addEventListener('click', startGame);
     el.btnAgain.addEventListener('click', startGame);
-    el.btnTrue.addEventListener('click', function () { choose(true); });
-    el.btnFalse.addEventListener('click', function () { choose(false); });
+    el.choiceBtns.forEach(function (b, i) {
+      b.addEventListener('click', function () { choose(i); });
+    });
     el.btnNext.addEventListener('click', next);
     el.btnHome.addEventListener('click', goHome);
     el.btnHome2.addEventListener('click', goHome);
@@ -608,18 +685,16 @@
       else resumeTimer();
     });
 
-    // Phím tắt: D = ĐÚNG, S = SAI, Enter / Space = câu tiếp theo.
+    // Phím tắt: A / B / C (hoặc 1 / 2 / 3) để chọn đáp án, Enter / Space = câu tiếp theo.
     document.addEventListener('keydown', function (e) {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       var key = e.key || '';
       var lower = key.toLowerCase();
       if (state.phase === 'question') {
-        if (lower === 'd' || lower === 'đ' || key === '1') {
+        var index = { a: 0, b: 1, c: 2, '1': 0, '2': 1, '3': 2 }[lower];
+        if (index !== undefined) {
           e.preventDefault();
-          choose(true);
-        } else if (lower === 's' || key === '2') {
-          e.preventDefault();
-          choose(false);
+          choose(index);
         }
       } else if (state.phase === 'feedback') {
         if (key === 'Enter' || key === ' ' || key === 'ArrowRight' || key === 'PageDown') {
