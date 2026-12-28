@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rung Chuông Vàng – Bé vui học 4–5 tuổi</title>
+  <meta name="description" content="Trò chơi trả lời câu hỏi Đúng – Sai theo phong cách Rung Chuông Vàng, dành cho bé 4–5 tuổi.">
+  <meta name="theme-color" content="#0b2170">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%94%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Màu vàng, hình chuông và biểu tượng dùng chung -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="g-gold" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#a86a00"/>
+        <stop offset="0.28" stop-color="#ffe58a"/>
+        <stop offset="0.5" stop-color="#ffd23f"/>
+        <stop offset="0.78" stop-color="#f0ac00"/>
+        <stop offset="1" stop-color="#9c6200"/>
+      </linearGradient>
+      <linearGradient id="g-gold-v" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff1b0"/>
+        <stop offset="0.5" stop-color="#ffc928"/>
+        <stop offset="1" stop-color="#c98700"/>
+      </linearGradient>
+      <linearGradient id="g-ribbon" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ff5a5f"/>
+        <stop offset="1" stop-color="#c81d2a"/>
+      </linearGradient>
+    </defs>
+
+    <symbol id="i-bell-body" viewBox="0 0 200 220">
+      <circle cx="100" cy="22" r="12" fill="none" stroke="url(#g-gold-v)" stroke-width="7"/>
+      <path d="M100 32 C62 32 50 66 48 106 C46 142 38 158 20 170 L180 170 C162 158 154 142 152 106 C150 66 138 32 100 32 Z"
+            fill="url(#g-gold)" stroke="#9c6200" stroke-width="3"/>
+      <path d="M53 124 C82 134 118 134 147 124" fill="none" stroke="#b97c00" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+      <path d="M77 60 C67 82 64 110 63 140" fill="none" stroke="#fff7d1" stroke-width="9" stroke-linecap="round" opacity="0.75"/>
+      <rect x="12" y="164" width="176" height="22" rx="11" fill="url(#g-gold-v)" stroke="#9c6200" stroke-width="3"/>
+      <path d="M100 44 C84 26 60 30 66 46 C70 56 88 54 100 48 Z" fill="url(#g-ribbon)"/>
+      <path d="M100 44 C116 26 140 30 134 46 C130 56 112 54 100 48 Z" fill="url(#g-ribbon)"/>
+      <path d="M96 48 L86 74 L94 70 L98 78 Z M104 48 L114 74 L106 70 L102 78 Z" fill="#c81d2a"/>
+      <circle cx="100" cy="47" r="7" fill="#ff7a7f" stroke="#c81d2a" stroke-width="2"/>
+    </symbol>
+    <symbol id="i-bell-clapper" viewBox="0 0 200 220">
+      <rect x="96" y="150" width="8" height="44" rx="4" fill="#9c6200"/>
+      <circle cx="100" cy="198" r="15" fill="url(#g-gold-v)" stroke="#9c6200" stroke-width="3"/>
+    </symbol>
+
+    <symbol id="i-star" viewBox="0 0 24 24">
+      <path d="M12 1.8l3.1 6.4 7 1-5.1 5 1.2 7L12 17.9l-6.2 3.3 1.2-7-5.1-5 7-1z" fill="url(#g-gold-v)" stroke="#b97c00" stroke-width="1.2" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <polyline points="20 6 9.5 17 4 11.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-cross" viewBox="0 0 24 24">
+      <path d="M18 6L6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-home" viewBox="0 0 24 24">
+      <path d="M3 11l9-8 9 8M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24">
+      <path d="M11 5L6 9H2v6h4l5 4z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24">
+      <path d="M11 5L6 9H2v6h4l5 4z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-full" viewBox="0 0 24 24">
+      <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M16 21h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-full-exit" viewBox="0 0 24 24">
+      <path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M16 21v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-next" viewBox="0 0 24 24">
+      <path d="M5 12h14M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24">
+      <path d="M3 4v6h6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M3.5 15a9 9 0 1 0 2.2-9.4L3 10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+
+  <!-- Sân khấu: nền xanh, đèn chiếu, sao lấp lánh -->
+  <div class="stage-bg" aria-hidden="true">
+    <div class="beam beam-left"></div>
+    <div class="beam beam-right"></div>
+    <div class="twinkles"></div>
+  </div>
+  <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+
+  <main id="app">
+    <!-- ===== MÀN HÌNH BẮT ĐẦU ===== -->
+    <section id="screen-start" class="screen screen-start" aria-labelledby="title">
+      <div class="hero">
+        <div class="bell-wrap">
+          <svg class="bell-svg" viewBox="0 0 200 220" aria-hidden="true">
+            <g class="bell-swing">
+              <g class="bell-clapper"><use href="#i-bell-clapper"/></g>
+              <use href="#i-bell-body"/>
+            </g>
+          </svg>
+          <span class="sparkle sp1">✦</span><span class="sparkle sp2">✦</span><span class="sparkle sp3">✦</span>
+        </div>
+        <h1 id="title" class="title">
+          <span class="title-small">Rung</span>
+          <span class="title-big">Chuông Vàng</span>
+        </h1>
+        <p class="subtitle">Bé vui học · Dành cho bạn Beo</p>
+      </div>
+
+      <button id="btn-start" class="btn btn-gold btn-xl" type="button">
+        <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
+        Bắt đầu
+      </button>
+
+      <p class="how-to">
+        Bé nghe câu hỏi rồi bấm <b class="t-true">ĐÚNG</b> hoặc <b class="t-false">SAI</b>.
+        Trả lời hết các câu hỏi để rung chuông vàng nhé!
+      </p>
+
+      <form class="settings" id="settings" aria-label="Cài đặt trò chơi" onsubmit="return false">
+        <div class="setting" role="radiogroup" aria-labelledby="lbl-count">
+          <span class="setting-label" id="lbl-count">Số câu hỏi</span>
+          <div class="segmented">
+            <label><input type="radio" name="count" value="5"><span>5</span></label>
+            <label><input type="radio" name="count" value="10"><span>10</span></label>
+            <label><input type="radio" name="count" value="15"><span>15</span></label>
+            <label><input type="radio" name="count" value="20"><span>20</span></label>
+          </div>
+        </div>
+        <div class="setting" role="radiogroup" aria-labelledby="lbl-time">
+          <span class="setting-label" id="lbl-time">Thời gian mỗi câu</span>
+          <div class="segmented">
+            <label><input type="radio" name="time" value="0"><span>Không đếm giờ</span></label>
+            <label><input type="radio" name="time" value="10"><span>10 giây</span></label>
+            <label><input type="radio" name="time" value="15"><span>15 giây</span></label>
+            <label><input type="radio" name="time" value="20"><span>20 giây</span></label>
+            <label><input type="radio" name="time" value="30"><span>30 giây</span></label>
+          </div>
+        </div>
+        <div class="setting">
+          <span class="setting-label">Tùy chọn</span>
+          <div class="toggles">
+            <label class="switch"><input type="checkbox" role="switch" name="read"><span class="switch-ui"></span>Đọc to câu hỏi</label>
+            <label class="switch"><input type="checkbox" role="switch" name="sound"><span class="switch-ui"></span>Âm thanh</label>
+          </div>
+        </div>
+        <p class="voice-hint" id="voice-hint" hidden>
+          Máy này chưa có giọng đọc tiếng Việt, nên trang không đọc to được câu hỏi.
+          Cô/bố mẹ đọc giúp bé, hoặc mở trang bằng trình duyệt Microsoft Edge để nghe giọng đọc.
+        </p>
+      </form>
+    </section>
+
+    <!-- ===== MÀN HÌNH CÂU HỎI ===== -->
+    <section id="screen-game" class="screen screen-game" hidden>
+      <header class="topbar">
+        <button class="icon-btn" id="btn-home" type="button" title="Về trang đầu" aria-label="Về trang đầu">
+          <svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>
+        </button>
+        <div class="brand" aria-hidden="true">
+          <svg class="brand-bell" viewBox="0 0 200 220"><use href="#i-bell-body"/></svg>
+          <span>Rung Chuông Vàng</span>
+        </div>
+        <div class="topbar-right">
+          <div class="score-pill" title="Số câu bé trả lời đúng">
+            <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+            <span id="score" aria-label="Số câu đúng">0</span>
+          </div>
+          <button class="icon-btn" id="btn-sound" type="button" title="Bật/tắt âm thanh" aria-label="Âm thanh" aria-pressed="true">
+            <svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>
+          </button>
+          <button class="icon-btn" id="btn-full" type="button" title="Toàn màn hình" aria-label="Toàn màn hình">
+            <svg class="icon" aria-hidden="true"><use href="#i-full"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="progress">
+        <span class="progress-text" id="progress-text">Câu 1/10</span>
+        <ol class="dots" id="dots" aria-hidden="true"></ol>
+      </div>
+
+      <div class="stage">
+        <article class="q-card" id="q-card" aria-live="polite">
+          <div class="timer" id="timer" aria-hidden="true">
+            <svg viewBox="0 0 120 120">
+              <circle class="timer-track" cx="60" cy="60" r="52"/>
+              <circle class="timer-ring" id="timer-ring" cx="60" cy="60" r="52"/>
+            </svg>
+            <span class="timer-num" id="timer-num">20</span>
+          </div>
+          <div class="q-meta">
+            <span class="q-number" id="q-number">Câu 1</span>
+            <span class="q-topic" id="q-topic"></span>
+          </div>
+          <div class="q-art" id="q-art"></div>
+          <h2 class="q-text" id="q-text"></h2>
+          <button class="btn btn-soft btn-sm" id="btn-listen" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>
+            <span id="btn-listen-label">Nghe lại</span>
+          </button>
+        </article>
+      </div>
+
+      <div class="answers">
+        <button class="answer answer-true" id="btn-true" type="button">
+          <span class="answer-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+          <span class="answer-label">ĐÚNG</span>
+          <kbd class="answer-key">phím D</kbd>
+        </button>
+        <button class="answer answer-false" id="btn-false" type="button">
+          <span class="answer-icon"><svg class="icon" aria-hidden="true"><use href="#i-cross"/></svg></span>
+          <span class="answer-label">SAI</span>
+          <kbd class="answer-key">phím S</kbd>
+        </button>
+      </div>
+
+      <div class="feedback" id="feedback" hidden>
+        <div class="feedback-box" role="dialog" aria-modal="true" aria-labelledby="fb-title" aria-describedby="fb-explain">
+          <div class="fb-icon" id="fb-icon" aria-hidden="true"></div>
+          <h3 class="fb-title" id="fb-title"></h3>
+          <p class="fb-answer">Đáp án: <span class="badge" id="fb-badge"></span></p>
+          <p class="fb-explain" id="fb-explain"></p>
+          <button class="btn btn-gold btn-lg" id="btn-next" type="button">
+            <span id="btn-next-label">Câu tiếp theo</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== MÀN HÌNH KẾT QUẢ ===== -->
+    <section id="screen-result" class="screen screen-result" hidden aria-labelledby="result-title">
+      <div class="result-card">
+        <button class="bell-wrap bell-button" id="btn-bell" type="button" aria-label="Rung chuông vàng">
+          <svg class="bell-svg" viewBox="0 0 200 220" aria-hidden="true">
+            <g class="bell-swing">
+              <g class="bell-clapper"><use href="#i-bell-clapper"/></g>
+              <use href="#i-bell-body"/>
+            </g>
+          </svg>
+          <span class="sparkle sp1">✦</span><span class="sparkle sp2">✦</span><span class="sparkle sp3">✦</span>
+        </button>
+        <p class="tap-hint">Bé chạm vào chuông để rung nhé!</p>
+        <h2 class="result-title gold-text" id="result-title"></h2>
+        <div class="stars" id="stars" role="img" aria-label="">
+          <svg class="star" aria-hidden="true"><use href="#i-star"/></svg>
+          <svg class="star" aria-hidden="true"><use href="#i-star"/></svg>
+          <svg class="star" aria-hidden="true"><use href="#i-star"/></svg>
+        </div>
+        <p class="result-score" id="result-score"></p>
+        <p class="result-message" id="result-message"></p>
+        <div class="result-actions">
+          <button class="btn btn-gold btn-lg" id="btn-again" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-replay"/></svg>
+            Chơi lại
+          </button>
+          <button class="btn btn-soft btn-lg" id="btn-home-2" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>
+            Trang đầu
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/questions.js" defer></script>
+  <script src="js/sounds.js" defer></script>
+  <script src="js/speech.js" defer></script>
+  <script src="js/confetti.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
