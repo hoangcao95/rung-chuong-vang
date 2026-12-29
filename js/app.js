@@ -4,7 +4,9 @@
 
   var STORAGE_KEY = 'rung-chuong-vang.settings';
   var SEEN_KEY = 'rung-chuong-vang.seen'; // các câu hỏi đã xuất hiện, giữ đến khi bấm Reset
-  var DEFAULTS = { count: 10, time: 20, read: true, sound: true };
+  var WRONG_KEY = 'rung-chuong-vang.wrong'; // các câu bé trả lời sai, dùng cho "Ôn lại câu sai"
+  var STICKER_KEY = 'rung-chuong-vang.stickers'; // các sticker bé đã nhận
+  var DEFAULTS = { count: 10, time: 20, read: true, sound: true, name: 'Beo' };
   var COUNTS = [5, 10, 15, 20];
   var TIMES = [0, 10, 15, 20, 30];
   var RING_LENGTH = 326.73; // chu vi vòng đếm giờ: 2 * PI * 52
@@ -21,14 +23,20 @@
   } catch (e) { /* trình duyệt quá cũ: bỏ qua phần này */ }
   var READABLE = /[0-9A-Za-z\u00C0-\u024F\u1E00-\u1EFF]/;
 
+  // {ban} được thay bằng "bạn <tên bé>" (hoặc "bé" nếu chưa nhập tên), {Ban} là bản viết hoa.
   var PRAISE = [
-    'Hoan hô! Bé giỏi quá!',
-    'Chính xác! Bé giỏi lắm!',
-    'Tuyệt vời! Bé thật thông minh!',
-    'Giỏi quá! Bé trả lời đúng rồi!'
+    'Hoan hô {ban}!',
+    'Giỏi quá, {ban} ơi!',
+    'Chính xác! {Ban} giỏi lắm!',
+    'Tuyệt vời! {Ban} thật thông minh!'
   ];
   var PRAISE_ICONS = ['🎉', '🌟', '🥳', '👏'];
-  var OOPS = ['Tiếc quá! Bé cố lên nhé!', 'Ôi, chưa chính xác rồi! Bé cố lên nhé!'];
+  var OOPS = ['Tiếc quá! {Ban} cố lên nhé!', 'Chưa chính xác rồi! {Ban} cố lên nhé!'];
+  var TIME_UP = 'Hết giờ rồi, {ban} ơi!';
+  // Lời linh vật nói trong lúc bé suy nghĩ, khi bé trả lời đúng và khi bé trả lời sai.
+  var THINK_LINES = ['{Ban} suy nghĩ kỹ nhé!', 'Câu này hay lắm!', 'Cố lên, {ban}!', 'Mình cùng xem nào!'];
+  var YAY_LINES = ['Đúng rồi! Giỏi quá!', 'Hoan hô!', 'Tuyệt vời!'];
+  var CHEER_LINES = ['Không sao đâu, cố lên!', 'Câu sau mình làm được!'];
 
   function $(id) { return document.getElementById(id); }
 
@@ -70,12 +78,54 @@
     btnAgain: $('btn-again'),
     btnHome2: $('btn-home-2'),
     bankStatus: $('bank-status'),
-    btnReset: $('btn-reset')
+    btnReset: $('btn-reset'),
+    subtitle: $('subtitle'),
+    // Linh vật
+    startMascot: $('start-mascot'),
+    startBubble: $('start-bubble'),
+    gameMascot: $('game-mascot'),
+    gameBubble: $('game-bubble'),
+    fbMascot: $('fb-mascot'),
+    // Nghe từng đáp án
+    answersBox: $('answers'),
+    listenBtns: Array.prototype.slice.call(document.querySelectorAll('#answers .choice-listen')),
+    // Ôn lại câu sai
+    btnReview: $('btn-review'),
+    reviewCount: $('review-count'),
+    reviewStatus: $('review-status'),
+    // Sticker
+    btnAlbum: $('btn-album'),
+    reward: $('reward'),
+    rewardSticker: $('reward-sticker'),
+    rewardTitle: $('reward-title'),
+    rewardSub: $('reward-sub'),
+    album: $('album'),
+    albumTitle: $('album-title'),
+    albumCount: $('album-count'),
+    albumPageTitle: $('album-page-title'),
+    albumGrid: $('album-grid'),
+    albumLock: $('album-lock'),
+    albumPrev: $('album-prev'),
+    albumNext: $('album-next'),
+    albumClose: $('album-close'),
+    // Giấy khen
+    btnCert: $('btn-cert'),
+    cert: $('cert'),
+    certName: $('cert-name'),
+    certReason: $('cert-reason'),
+    certDate: $('cert-date'),
+    certPrint: $('cert-print'),
+    certClose: $('cert-close')
   };
 
   var state = {
     settings: loadSettings(),
     seen: loadSeen(),   // { mã câu hỏi: 1 } cho các câu đã xuất hiện
+    wrong: loadKeySet(WRONG_KEY),      // { mã câu hỏi: 1 } cho các câu bé trả lời sai
+    stickers: loadList(STICKER_KEY),   // danh sách sticker bé đã nhận
+    mode: 'normal',     // 'normal' = chơi câu mới, 'review' = ôn lại câu sai
+    lastSticker: '',    // sticker vừa nhận, để đánh dấu trong sổ
+    albumPage: 0,
     questions: [],
     index: 0,
     score: 0,
@@ -96,8 +146,68 @@
       if (TIMES.indexOf(saved.time) >= 0) s.time = saved.time;
       if (typeof saved.read === 'boolean') s.read = saved.read;
       if (typeof saved.sound === 'boolean') s.sound = saved.sound;
+      if (typeof saved.name === 'string') s.name = cleanName(saved.name);
     } catch (e) { /* dùng mặc định */ }
     return s;
+  }
+
+  /* ---------------- Tên bé ---------------- */
+
+  function cleanName(name) {
+    return String(name).replace(/\s+/g, ' ').trim().slice(0, 20);
+  }
+
+  /* "bạn Beo", hoặc "bé" nếu chưa nhập tên. */
+  function kidCall() {
+    var name = cleanName(state.settings.name || '');
+    return name ? 'bạn ' + name : 'bé';
+  }
+
+  function fillName(text) {
+    var call = kidCall();
+    var Call = call.charAt(0).toUpperCase() + call.slice(1);
+    return String(text).replace(/\{ban\}/g, call).replace(/\{Ban\}/g, Call);
+  }
+
+  function updateNameUI() {
+    el.subtitle.textContent = fillName('Sân chơi vui học của {ban}');
+    setBubble(el.startBubble, fillName('Chào {ban}!'));
+    el.albumTitle.textContent = fillName('Sổ sticker của {ban}');
+  }
+
+  /* ---------------- Linh vật ---------------- */
+
+  function setBubble(node, text) {
+    node.textContent = text;
+    node.classList.remove('is-pop');
+    void node.offsetWidth;
+    node.classList.add('is-pop');
+  }
+
+  function mascotSay(mood, lines, animate) {
+    Mascot.set(el.gameMascot, mood, animate);
+    setBubble(el.gameBubble, fillName(pick(lines)));
+  }
+
+  /* ---------------- Lưu danh sách ---------------- */
+
+  function loadList(key) {
+    try {
+      var list = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(list) ? list.filter(function (x) { return typeof x === 'string'; }) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function loadKeySet(key) {
+    var set = {};
+    loadList(key).forEach(function (k) { set[k] = 1; });
+    return set;
+  }
+
+  function saveList(key, list) {
+    try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) { /* bỏ qua */ }
   }
 
   function saveSettings() {
@@ -144,6 +254,42 @@
     updateBankStatus();
   }
 
+  /* ---------------- Câu trả lời sai (để ôn lại) ---------------- */
+
+  function rememberResult(q, kind) {
+    var key = questionKey(q);
+    if (kind === 'correct') {
+      if (!state.wrong[key]) return;
+      delete state.wrong[key];   // bé đã trả lời đúng: không cần ôn câu này nữa
+    } else {
+      state.wrong[key] = 1;
+    }
+    saveList(WRONG_KEY, Object.keys(state.wrong));
+  }
+
+  function reviewQuestions() {
+    return getBank().filter(function (q) { return state.wrong[questionKey(q)]; });
+  }
+
+  /* Nút "Ôn lại câu sai" và dòng cho bố mẹ biết bé còn yếu chủ đề nào. */
+  function updateReviewUI() {
+    var list = reviewQuestions();
+    el.btnReview.hidden = !list.length;
+    el.reviewCount.textContent = String(list.length);
+    el.reviewStatus.hidden = !list.length;
+    if (!list.length) return;
+    var byTopic = {};
+    list.forEach(function (q) {
+      var t = q.topic || 'Khác';
+      byTopic[t] = (byTopic[t] || 0) + 1;
+    });
+    var top = Object.keys(byTopic)
+      .sort(function (a, b) { return byTopic[b] - byTopic[a]; })
+      .slice(0, 4)
+      .map(function (t) { return t + ' ' + byTopic[t]; });
+    el.reviewStatus.textContent = 'Cần ôn ' + list.length + ' câu: ' + top.join(' · ') + '.';
+  }
+
   var bankCache = null;
   function getBank() {
     if (!bankCache) bankCache = validQuestions();
@@ -172,6 +318,7 @@
     el.bankStatus.textContent = text;
     el.bankStatus.classList.toggle('is-empty', !fresh.length);
     el.btnReset.disabled = !played;
+    updateReviewUI();
   }
 
   function setRadio(name, value) {
@@ -185,6 +332,13 @@
     setRadio('time', state.settings.time);
     form.elements.read.checked = state.settings.read;
     form.elements.sound.checked = state.settings.sound;
+    form.elements.kidname.value = state.settings.name;
+
+    form.elements.kidname.addEventListener('input', function (e) {
+      state.settings.name = cleanName(e.target.value);
+      saveSettings();
+      updateNameUI();
+    });
 
     form.addEventListener('change', function (e) {
       var t = e.target;
@@ -349,24 +503,32 @@
 
   /* ---------------- Luồng trò chơi ---------------- */
 
-  function startGame() {
+  /* mode: 'normal' (câu mới) hoặc 'review' (ôn lại câu sai). */
+  function startGame(mode) {
     if (state.phase === 'question' || state.phase === 'feedback') return;
     Sound.unlock();
     Speech.unlock();
+    closeModals();
 
     var bank = getBank();
     if (!bank.length) {
       window.alert('Chưa có câu hỏi nào. Hãy thêm câu hỏi vào file js/questions.js');
       return;
     }
-    // Chỉ chọn những câu chưa xuất hiện. Hết câu mới thì hỏi có muốn Reset không.
-    var fresh = freshQuestions();
-    if (!fresh.length) {
-      if (!window.confirm('Bé đã chơi hết ' + bank.length + ' câu hỏi rồi!\nBấm OK để reset và chơi lại từ đầu.')) return;
-      resetSeen();
-      fresh = bank;
+    var pool = mode === 'review' ? reviewQuestions() : [];
+    if (pool.length) {
+      state.mode = 'review'; // ôn lại những câu bé đã trả lời sai
+    } else {
+      state.mode = 'normal';
+      // Chỉ chọn những câu chưa xuất hiện. Hết câu mới thì hỏi có muốn Reset không.
+      pool = freshQuestions();
+      if (!pool.length) {
+        if (!window.confirm('Bé đã chơi hết ' + bank.length + ' câu hỏi rồi!\nBấm OK để reset và chơi lại từ đầu.')) return;
+        resetSeen();
+        pool = bank;
+      }
     }
-    state.questions = pickQuestions(fresh, state.settings.count);
+    state.questions = pickQuestions(pool, state.settings.count);
     state.index = 0;
     state.score = 0;
     state.results = [];
@@ -395,6 +557,7 @@
     stopTimer();
     renderQuestion(q);
     markSeen(q); // câu đã hiện ra thì không xuất hiện lại cho đến khi bấm Reset
+    mascotSay('think', THINK_LINES);
     resetTimerUI();
 
     function begin() {
@@ -415,7 +578,16 @@
     var options = readable
       ? spoken.map(function (t, i) { return LETTERS[i] + ', ' + t + '.'; }).join(' ')
       : 'Bé chọn A, B hay C?';
-    return 'Câu ' + (state.index + 1) + '. ' + stripEmoji(q.text) + ' ' + options;
+    var hello = state.index === 0 ? fillName('Chào {ban}! Mình bắt đầu nhé. ') : '';
+    return hello + 'Câu ' + (state.index + 1) + '. ' + stripEmoji(q.text) + ' ' + options;
+  }
+
+  /* Bé bấm nút loa trên một đáp án: đọc to đáp án đó. */
+  function speakChoice(i) {
+    if (state.phase !== 'question') return;
+    var q = state.questions[state.index];
+    var text = stripEmoji(q.options[i]);
+    if (READABLE.test(text)) Speech.speak(LETTERS[i] + '. ' + text);
   }
 
   function fillChoice(btn, text, i, many) {
@@ -430,7 +602,7 @@
     el.qTopic.textContent = q.topic || '';
     el.qTopic.hidden = !q.topic;
     el.qText.textContent = q.text;
-    el.progressText.textContent = 'Câu ' + n + '/' + state.questions.length;
+    el.progressText.textContent = (state.mode === 'review' ? 'Ôn tập · ' : '') + 'Câu ' + n + '/' + state.questions.length;
     renderArt(q);
     updateDots();
 
@@ -440,6 +612,11 @@
       b.disabled = false;
       b.classList.remove('is-dim', 'is-right', 'is-chosen-wrong');
       fillChoice(b, q.options[i], i, many);
+    });
+    // Nút loa chỉ hiện với đáp án có chữ (đáp án chỉ có hình thì bé nhìn là biết).
+    el.answersBox.classList.remove('is-locked');
+    el.listenBtns.forEach(function (b, i) {
+      b.hidden = !Speech.isAvailable() || !READABLE.test(stripEmoji(q.options[i]));
     });
     restartAnimation(el.card, 'is-entering');
   }
@@ -498,6 +675,11 @@
     var kind = value === null ? 'timeout' : (value === q.correctIndex ? 'correct' : 'wrong');
     state.results[state.index] = kind;
     if (kind === 'correct') state.score++;
+    rememberResult(q, kind); // câu sai được lưu lại để ôn
+    el.answersBox.classList.add('is-locked');
+    if (kind === 'correct') mascotSay('happy', YAY_LINES, true);
+    else if (kind === 'wrong') mascotSay('sad', CHEER_LINES, true);
+    else mascotSay('sad', ['Hết giờ mất rồi!'], true);
 
     var rightBtn = el.choiceBtns[q.correctIndex];
     el.choiceBtns.forEach(function (b, i) {
@@ -530,15 +712,16 @@
     var title;
     var icon;
     if (kind === 'correct') {
-      title = pick(PRAISE);
+      title = fillName(pick(PRAISE));
       icon = pick(PRAISE_ICONS);
     } else if (kind === 'wrong') {
-      title = pick(OOPS);
+      title = fillName(pick(OOPS));
       icon = '💪';
     } else {
-      title = 'Hết giờ rồi!';
+      title = fillName(TIME_UP);
       icon = '⏰';
     }
+    Mascot.set(el.fbMascot, kind === 'correct' ? 'happy' : 'sad', true);
     var letter = LETTERS[q.correctIndex];
     var correctText = q.options[q.correctIndex];
     var spokenAnswer = stripEmoji(correctText);
@@ -581,25 +764,40 @@
 
     var total = state.questions.length;
     var score = state.score;
-    var stars = score === total ? 3 : (score / total >= 0.7 ? 2 : 1);
+    var perfect = score === total;
+    var stars = perfect ? 3 : (score / total >= 0.7 ? 2 : 1);
     var title;
     var message;
-    if (stars === 3) {
+    if (state.mode === 'review') {
+      title = perfect ? 'Ôn tập xuất sắc!' : 'Ôn tập xong rồi!';
+      message = score
+        ? fillName('{Ban} đã nhớ thêm ' + score + ' câu. ') +
+          (reviewQuestions().length ? 'Lần sau mình ôn tiếp nhé!' : 'Không còn câu nào cần ôn nữa!')
+        : 'Mình cùng ôn lại lần nữa nhé!';
+    } else if (stars === 3) {
       title = 'Xuất sắc!';
-      message = 'Bé trả lời đúng tất cả các câu hỏi và đã rung được chuông vàng!';
+      message = fillName('{Ban} trả lời đúng tất cả các câu hỏi và đã rung được chuông vàng!');
     } else if (stars === 2) {
       title = 'Giỏi lắm!';
-      message = 'Bé đã đi đến câu hỏi cuối cùng. Lần sau mình cố gắng đúng hết nhé!';
+      message = fillName('{Ban} đã đi đến câu hỏi cuối cùng. Lần sau mình cố gắng đúng hết nhé!');
     } else {
-      title = 'Bé đã rất cố gắng!';
+      title = fillName('{Ban} đã rất cố gắng!');
       message = 'Mình cùng chơi lại để giỏi hơn nữa nhé!';
     }
+
+    // Giấy khen: khi bé trả lời đúng hết trong một lượt chơi câu mới.
+    state.certInfo = perfect && state.mode === 'normal' ? { score: score, total: total, date: new Date() } : null;
+    el.btnCert.hidden = !state.certInfo;
+
+    // Mỗi lượt chơi xong, bé nhận 1 sticker.
+    var gift = awardSticker();
+    showReward(gift);
 
     el.resultTitle.textContent = title;
     var b = document.createElement('b');
     b.textContent = String(score);
     el.resultScore.textContent = '';
-    el.resultScore.append('Bé trả lời đúng ', b, '/' + total + ' câu');
+    el.resultScore.append(fillName('{Ban} trả lời đúng '), b, '/' + total + ' câu');
     el.resultMessage.textContent = message;
     el.stars.querySelectorAll('.star').forEach(function (s, i) {
       s.classList.toggle('is-on', i < stars);
@@ -614,8 +812,136 @@
     setTimeout(function () { if (state.round === round) ringBell(); }, 900);
 
     if (canRead()) {
-      Speech.speak(title + ' Bé trả lời đúng ' + score + ' trên ' + total + ' câu. ' + message);
+      var say = title + ' ' + fillName('{Ban} trả lời đúng ') + score + ' trên ' + total + ' câu. ' + message;
+      if (gift) say += ' ' + fillName('{Ban} nhận được một sticker mới!');
+      if (state.certInfo) say += ' ' + fillName('{Ban} được tặng giấy khen nữa!');
+      Speech.speak(say);
     }
+  }
+
+  /* ---------------- Sổ sticker ---------------- */
+
+  function stickerPages() {
+    return Array.isArray(window.STICKER_PAGES) ? window.STICKER_PAGES : [];
+  }
+
+  function ownsSticker(s) {
+    return state.stickers.indexOf(s) >= 0;
+  }
+
+  /* Trang đang dán dở: trang đầu tiên còn thiếu sticker. Sổ đầy thì trả về -1. */
+  function currentPage() {
+    var pages = stickerPages();
+    for (var p = 0; p < pages.length; p++) {
+      if (pages[p].stickers.some(function (s) { return !ownsSticker(s); })) return p;
+    }
+    return -1;
+  }
+
+  function awardSticker() {
+    var p = currentPage();
+    if (p < 0) return null;
+    var page = stickerPages()[p];
+    var missing = page.stickers.filter(function (s) { return !ownsSticker(s); });
+    var sticker = pick(missing);
+    state.stickers.push(sticker);
+    state.lastSticker = sticker;
+    saveList(STICKER_KEY, state.stickers);
+    var have = page.stickers.length - missing.length + 1;
+    return { sticker: sticker, page: p, have: have, size: page.stickers.length };
+  }
+
+  function showReward(gift) {
+    var pages = stickerPages();
+    el.reward.hidden = !pages.length;
+    if (!pages.length) return;
+    if (!gift) {
+      el.rewardSticker.textContent = '🏆';
+      el.rewardTitle.textContent = fillName('{Ban} đã sưu tập đủ cả sổ sticker!');
+      el.rewardSub.textContent = 'Bấm vào đây để xem sổ sticker';
+      return;
+    }
+    var page = pages[gift.page];
+    el.rewardSticker.textContent = gift.sticker;
+    el.rewardTitle.textContent = fillName('{Ban} nhận được sticker mới!');
+    if (gift.have < gift.size) {
+      el.rewardSub.textContent = 'Trang “' + page.title + '”: ' + gift.have + '/' + gift.size + ' sticker. Bấm để xem sổ.';
+    } else if (gift.page + 1 < pages.length) {
+      el.rewardSub.textContent = 'Xong trang “' + page.title + '”! Mở trang mới: “' + pages[gift.page + 1].title + '”.';
+    } else {
+      el.rewardSub.textContent = 'Xong trang cuối cùng! Sổ sticker đã đầy.';
+    }
+  }
+
+  function openAlbum() {
+    var pages = stickerPages();
+    if (!pages.length) return;
+    var cur = currentPage();
+    state.albumPage = cur < 0 ? pages.length - 1 : cur;
+    renderAlbum();
+    el.album.hidden = false;
+    el.albumClose.focus({ preventScroll: true });
+  }
+
+  function renderAlbum() {
+    var pages = stickerPages();
+    var p = Math.max(0, Math.min(state.albumPage, pages.length - 1));
+    state.albumPage = p;
+    var page = pages[p];
+    var cur = currentPage();
+    var locked = cur >= 0 && p > cur;
+    var total = 0;
+    var have = 0;
+    pages.forEach(function (pg) {
+      total += pg.stickers.length;
+      have += pg.stickers.filter(ownsSticker).length;
+    });
+    el.albumCount.textContent = 'Đã có ' + have + '/' + total + ' sticker';
+    el.albumPageTitle.textContent = 'Trang ' + (p + 1) + '/' + pages.length + ': ' + page.title;
+    el.albumGrid.textContent = '';
+    page.stickers.forEach(function (s) {
+      var owned = ownsSticker(s);
+      var slot = document.createElement('div');
+      slot.className = 'album-slot' + (owned ? '' : ' is-empty') + (owned && s === state.lastSticker ? ' is-new' : '');
+      var span = document.createElement('span');
+      span.textContent = s;
+      slot.appendChild(span);
+      el.albumGrid.appendChild(slot);
+    });
+    el.albumGrid.parentNode.classList.toggle('is-locked', locked);
+    el.albumLock.hidden = !locked;
+    el.albumPrev.disabled = p === 0;
+    el.albumNext.disabled = p >= pages.length - 1;
+  }
+
+  function turnAlbum(step) {
+    state.albumPage += step;
+    renderAlbum();
+    Sound.click();
+  }
+
+  /* ---------------- Giấy khen ---------------- */
+
+  function openCert() {
+    var info = state.certInfo;
+    if (!info) return;
+    var name = cleanName(state.settings.name || '');
+    var d = info.date;
+    el.certName.textContent = name ? 'Bé ' + name : 'Bé ngoan';
+    el.certReason.textContent = 'Đã trả lời đúng ' + info.score + '/' + info.total + ' câu hỏi và rung được chuông vàng';
+    el.certDate.textContent = 'Ngày ' + d.getDate() + ' tháng ' + (d.getMonth() + 1) + ' năm ' + d.getFullYear();
+    el.cert.hidden = false;
+    el.certPrint.focus({ preventScroll: true });
+    Sound.fanfare();
+  }
+
+  function closeModals() {
+    el.album.hidden = true;
+    el.cert.hidden = true;
+  }
+
+  function isModalOpen() {
+    return !el.album.hidden || !el.cert.hidden;
   }
 
   var ringTimeout = 0;
@@ -639,6 +965,7 @@
     stopTimer();
     Speech.cancel();
     Confetti.stop();
+    closeModals();
     el.feedback.hidden = true;
     updateBankStatus();
     showScreen('start');
@@ -732,8 +1059,29 @@
   /* ---------------- Sự kiện ---------------- */
 
   function bindEvents() {
-    el.btnStart.addEventListener('click', startGame);
-    el.btnAgain.addEventListener('click', startGame);
+    el.btnStart.addEventListener('click', function () { startGame('normal'); });
+    el.btnAgain.addEventListener('click', function () { startGame(state.mode); });
+    el.btnReview.addEventListener('click', function () { startGame('review'); });
+    el.listenBtns.forEach(function (b, i) {
+      b.addEventListener('click', function () { speakChoice(i); });
+    });
+
+    // Sổ sticker
+    el.btnAlbum.addEventListener('click', function () { Sound.click(); openAlbum(); });
+    el.reward.addEventListener('click', function () { Sound.click(); openAlbum(); });
+    el.albumPrev.addEventListener('click', function () { turnAlbum(-1); });
+    el.albumNext.addEventListener('click', function () { turnAlbum(1); });
+    el.albumClose.addEventListener('click', closeModals);
+
+    // Giấy khen
+    el.btnCert.addEventListener('click', openCert);
+    el.certPrint.addEventListener('click', function () { window.print(); });
+    el.certClose.addEventListener('click', closeModals);
+
+    // Bấm ra ngoài cửa sổ nổi thì đóng lại
+    [el.album, el.cert].forEach(function (m) {
+      m.addEventListener('click', function (e) { if (e.target === m) closeModals(); });
+    });
     el.choiceBtns.forEach(function (b, i) {
       b.addEventListener('click', function () { choose(i); });
     });
@@ -780,6 +1128,10 @@
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       var key = e.key || '';
       var lower = key.toLowerCase();
+      if (isModalOpen()) {
+        if (key === 'Escape') closeModals();
+        return;
+      }
       if (state.phase === 'question') {
         var index = { a: 0, b: 1, c: 2, '1': 0, '2': 1, '3': 2 }[lower];
         if (index !== undefined) {
@@ -798,9 +1150,13 @@
   /* ---------------- Khởi động ---------------- */
 
   function init() {
+    Mascot.create(el.startMascot, 'happy');
+    Mascot.create(el.gameMascot, 'idle');
+    Mascot.create(el.fbMascot, 'happy');
     initSettingsForm();
     applySound();
     bindEvents();
+    updateNameUI();
     updateBankStatus();
 
     // Giọng đọc có thể tải chậm: chờ một chút trước khi báo "không có giọng đọc".

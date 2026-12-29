@@ -109,18 +109,28 @@
             </g>
           </svg>
           <span class="sparkle sp1">✦</span><span class="sparkle sp2">✦</span><span class="sparkle sp3">✦</span>
+          <div class="start-mascot">
+            <div id="start-mascot"></div>
+            <span class="mascot-bubble bubble-up" id="start-bubble"></span>
+          </div>
         </div>
         <h1 id="title" class="title">
           <span class="title-small">Rung</span>
           <span class="title-big">Chuông Vàng</span>
         </h1>
-        <p class="subtitle">Bé vui học · Dành cho bạn Beo</p>
+        <p class="subtitle" id="subtitle">Sân chơi vui học của bạn Beo</p>
       </div>
 
-      <button id="btn-start" class="btn btn-gold btn-xl" type="button">
-        <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
-        Bắt đầu
-      </button>
+      <div class="start-row">
+        <button id="btn-start" class="btn btn-gold btn-xl" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
+          Bắt đầu
+        </button>
+        <div class="start-extra">
+          <button class="btn btn-soft btn-md" id="btn-album" type="button"><span aria-hidden="true">📒</span> Sổ sticker</button>
+          <button class="btn btn-soft btn-md" id="btn-review" type="button" hidden><span aria-hidden="true">🔁</span> Ôn lại câu sai (<span id="review-count">0</span>)</button>
+        </div>
+      </div>
 
       <p class="how-to">
         Bé nghe câu hỏi rồi chọn đáp án <b class="t-a">A</b>, <b class="t-b">B</b> hoặc <b class="t-c">C</b>.
@@ -152,6 +162,9 @@
           <div class="toggles">
             <label class="switch"><input type="checkbox" role="switch" name="read"><span class="switch-ui"></span>Đọc to câu hỏi</label>
             <label class="switch"><input type="checkbox" role="switch" name="sound"><span class="switch-ui"></span>Âm thanh</label>
+            <label class="name-field">Tên bé
+              <input type="text" name="kidname" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Tên của bé">
+            </label>
           </div>
         </div>
         <div class="setting">
@@ -162,6 +175,7 @@
               <svg class="icon" aria-hidden="true"><use href="#i-replay"/></svg>
               Reset câu hỏi
             </button>
+            <span class="review-status" id="review-status" hidden></span>
           </div>
         </div>
         <p class="voice-hint" id="voice-hint" hidden>
@@ -177,9 +191,9 @@
         <button class="icon-btn" id="btn-home" type="button" title="Về trang đầu" aria-label="Về trang đầu">
           <svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>
         </button>
-        <div class="brand" aria-hidden="true">
-          <svg class="brand-bell" viewBox="0 0 200 220"><use href="#i-bell-body"/></svg>
-          <span>Rung Chuông Vàng</span>
+        <div class="game-mascot">
+          <div id="game-mascot"></div>
+          <span class="mascot-bubble bubble-side" id="game-bubble" aria-live="polite"></span>
         </div>
         <div class="topbar-right">
           <div class="score-pill" title="Số câu bé trả lời đúng">
@@ -223,26 +237,44 @@
       </div>
 
       <div class="answers" id="answers">
-        <button class="choice choice-a" type="button">
-          <span class="choice-letter">A</span>
-          <span class="choice-text"></span>
-          <kbd class="answer-key">phím A</kbd>
-        </button>
-        <button class="choice choice-b" type="button">
-          <span class="choice-letter">B</span>
-          <span class="choice-text"></span>
-          <kbd class="answer-key">phím B</kbd>
-        </button>
-        <button class="choice choice-c" type="button">
-          <span class="choice-letter">C</span>
-          <span class="choice-text"></span>
-          <kbd class="answer-key">phím C</kbd>
-        </button>
+        <div class="choice-wrap">
+          <button class="choice choice-a" type="button">
+            <span class="choice-letter">A</span>
+            <span class="choice-text"></span>
+            <kbd class="answer-key">phím A</kbd>
+          </button>
+          <button class="choice-listen" type="button" aria-label="Nghe đáp án A" title="Nghe đáp án A">
+            <svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>
+          </button>
+        </div>
+        <div class="choice-wrap">
+          <button class="choice choice-b" type="button">
+            <span class="choice-letter">B</span>
+            <span class="choice-text"></span>
+            <kbd class="answer-key">phím B</kbd>
+          </button>
+          <button class="choice-listen" type="button" aria-label="Nghe đáp án B" title="Nghe đáp án B">
+            <svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>
+          </button>
+        </div>
+        <div class="choice-wrap">
+          <button class="choice choice-c" type="button">
+            <span class="choice-letter">C</span>
+            <span class="choice-text"></span>
+            <kbd class="answer-key">phím C</kbd>
+          </button>
+          <button class="choice-listen" type="button" aria-label="Nghe đáp án C" title="Nghe đáp án C">
+            <svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>
+          </button>
+        </div>
       </div>
 
       <div class="feedback" id="feedback" hidden>
         <div class="feedback-box" role="dialog" aria-modal="true" aria-labelledby="fb-title" aria-describedby="fb-explain">
-          <div class="fb-icon" id="fb-icon" aria-hidden="true"></div>
+          <div class="fb-mascot" aria-hidden="true">
+            <div id="fb-mascot"></div>
+            <span class="fb-icon" id="fb-icon"></span>
+          </div>
           <h3 class="fb-title" id="fb-title"></h3>
           <p class="fb-answer">Đáp án: <span class="badge" id="fb-badge"></span></p>
           <p class="fb-explain" id="fb-explain"></p>
@@ -275,7 +307,15 @@
         </div>
         <p class="result-score" id="result-score"></p>
         <p class="result-message" id="result-message"></p>
+        <button class="reward" id="reward" type="button" hidden>
+          <span class="reward-sticker" id="reward-sticker" aria-hidden="true"></span>
+          <span class="reward-text">
+            <b id="reward-title"></b>
+            <span id="reward-sub"></span>
+          </span>
+        </button>
         <div class="result-actions">
+          <button class="btn btn-gold btn-lg" id="btn-cert" type="button" hidden><span aria-hidden="true">🏅</span> Giấy khen</button>
           <button class="btn btn-gold btn-lg" id="btn-again" type="button">
             <svg class="icon" aria-hidden="true"><use href="#i-replay"/></svg>
             Chơi lại
@@ -289,10 +329,56 @@
     </section>
   </main>
 
+  <!-- ===== SỔ STICKER ===== -->
+  <div class="modal" id="album" hidden>
+    <div class="modal-box album-box" role="dialog" aria-modal="true" aria-labelledby="album-title">
+      <button class="icon-btn modal-close" id="album-close" type="button" aria-label="Đóng">
+        <svg class="icon" aria-hidden="true"><use href="#i-cross"/></svg>
+      </button>
+      <h2 class="album-title" id="album-title"></h2>
+      <p class="album-count" id="album-count"></p>
+      <div class="album-page">
+        <button class="icon-btn album-nav" id="album-prev" type="button" aria-label="Trang trước">‹</button>
+        <div class="album-sheet">
+          <h3 class="album-page-title" id="album-page-title"></h3>
+          <div class="album-grid" id="album-grid"></div>
+          <p class="album-lock" id="album-lock" hidden>🔒 Dán đủ trang trước để mở trang này nhé!</p>
+        </div>
+        <button class="icon-btn album-nav" id="album-next" type="button" aria-label="Trang sau">›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== GIẤY KHEN ===== -->
+  <div class="modal" id="cert" hidden>
+    <div class="cert-wrap" role="dialog" aria-modal="true" aria-labelledby="cert-heading">
+      <div class="certificate" id="certificate">
+        <span class="cert-corner c1" aria-hidden="true">🌸</span><span class="cert-corner c2" aria-hidden="true">🌸</span>
+        <span class="cert-corner c3" aria-hidden="true">🌸</span><span class="cert-corner c4" aria-hidden="true">🌸</span>
+        <svg class="cert-bell" viewBox="0 0 200 220" aria-hidden="true"><use href="#i-bell-body"/></svg>
+        <p class="cert-kicker">Cuộc thi Rung Chuông Vàng</p>
+        <h2 class="cert-title" id="cert-heading">GIẤY KHEN</h2>
+        <p class="cert-line">Trân trọng tặng</p>
+        <p class="cert-name" id="cert-name"></p>
+        <p class="cert-line" id="cert-reason"></p>
+        <div class="cert-stars" aria-hidden="true">
+          <svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg>
+        </div>
+        <p class="cert-date" id="cert-date"></p>
+      </div>
+      <div class="cert-actions">
+        <button class="btn btn-gold btn-lg" id="cert-print" type="button"><span aria-hidden="true">🖨️</span> In giấy khen</button>
+        <button class="btn btn-soft btn-lg" id="cert-close" type="button">Đóng</button>
+      </div>
+    </div>
+  </div>
+
   <script src="js/questions.js" defer></script>
+  <script src="js/stickers.js" defer></script>
   <script src="js/sounds.js" defer></script>
   <script src="js/speech.js" defer></script>
   <script src="js/confetti.js" defer></script>
+  <script src="js/mascot.js" defer></script>
   <script src="js/app.js" defer></script>
 </body>
 </html>
