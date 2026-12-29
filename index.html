@@ -128,7 +128,7 @@
         </button>
         <div class="start-extra">
           <button class="btn btn-soft btn-md" id="btn-album" type="button"><span aria-hidden="true">📒</span> Sổ sticker</button>
-          <button class="btn btn-soft btn-md" id="btn-review" type="button" hidden><span aria-hidden="true">🔁</span> Ôn lại câu sai (<span id="review-count">0</span>)</button>
+          <button class="btn btn-soft btn-md" id="btn-review" type="button" hidden><span aria-hidden="true">🔁</span> <span>Ôn lại câu sai (<span id="review-count">0</span>)</span></button>
         </div>
       </div>
 
@@ -138,6 +138,10 @@
       </p>
 
       <form class="settings" id="settings" aria-label="Cài đặt trò chơi" onsubmit="return false">
+        <div class="setting">
+          <label class="setting-label" for="topic-select">Chủ đề</label>
+          <select class="topic-select" id="topic-select" name="topic"></select>
+        </div>
         <div class="setting" role="radiogroup" aria-labelledby="lbl-count">
           <span class="setting-label" id="lbl-count">Số câu hỏi</span>
           <div class="segmented">

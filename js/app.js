@@ -6,7 +6,14 @@
   var SEEN_KEY = 'rung-chuong-vang.seen'; // các câu hỏi đã xuất hiện, giữ đến khi bấm Reset
   var WRONG_KEY = 'rung-chuong-vang.wrong'; // các câu bé trả lời sai, dùng cho "Ôn lại câu sai"
   var STICKER_KEY = 'rung-chuong-vang.stickers'; // các sticker bé đã nhận
-  var DEFAULTS = { count: 10, time: 20, read: true, sound: true, name: 'Beo' };
+  var DEFAULTS = { count: 10, time: 20, read: true, sound: true, name: 'Beo', topic: '' }; // topic '' = tất cả chủ đề
+  // Hình nhỏ cạnh tên chủ đề trong ô chọn. Chủ đề mới chưa có ở đây sẽ dùng hình 📚.
+  var TOPIC_ICONS = {
+    'Toán tư duy': '🔢', 'Dinh dưỡng': '🥦', 'Thực vật': '🌻', 'Nông trại': '🚜', 'Động vật': '🐘',
+    'Tự nhiên': '🌈', 'Bản thân': '🧒', 'Thể chất': '⚽', 'Bé ngoan': '💖', 'An toàn': '🦺',
+    'Giao thông': '🚦', 'Nghề nghiệp': '👷', 'Truyện & Ehon': '📖', 'Âm nhạc': '🎵', 'Tiếng Anh': '🔤',
+    'Nhật Bản': '🌸', 'Quê hương': '🏞️', 'Lễ hội': '🏮', 'Trường của bé': '🏫'
+  };
   var COUNTS = [5, 10, 15, 20];
   var TIMES = [0, 10, 15, 20, 30];
   var RING_LENGTH = 326.73; // chu vi vòng đếm giờ: 2 * PI * 52
@@ -126,6 +133,7 @@
     mode: 'normal',     // 'normal' = chơi câu mới, 'review' = ôn lại câu sai
     lastSticker: '',    // sticker vừa nhận, để đánh dấu trong sổ
     albumPage: 0,
+    playTopic: '',      // chủ đề của lượt đang chơi ('' = tất cả chủ đề)
     questions: [],
     index: 0,
     score: 0,
@@ -147,6 +155,7 @@
       if (typeof saved.read === 'boolean') s.read = saved.read;
       if (typeof saved.sound === 'boolean') s.sound = saved.sound;
       if (typeof saved.name === 'string') s.name = cleanName(saved.name);
+      if (typeof saved.topic === 'string') s.topic = saved.topic; // kiểm tra lại khi tạo ô chọn chủ đề
     } catch (e) { /* dùng mặc định */ }
     return s;
   }
@@ -248,8 +257,10 @@
     saveSeen();
   }
 
-  function resetSeen() {
-    state.seen = {};
+  /* list: chỉ cho các câu này xuất hiện lại. Không có list thì cho tất cả xuất hiện lại. */
+  function resetSeen(list) {
+    if (list) list.forEach(function (q) { delete state.seen[questionKey(q)]; });
+    else state.seen = {};
     saveSeen();
     updateBankStatus();
   }
@@ -301,22 +312,76 @@
     return getBank().filter(function (q) { return !state.seen[questionKey(q)]; });
   }
 
+  /* ---------------- Chủ đề ---------------- */
+
+  /* Câu hỏi có thuộc chủ đề đang chọn không (chưa chọn chủ đề = tất cả). */
+  function inTopic(q) {
+    return !state.settings.topic || (q.topic || '') === state.settings.topic;
+  }
+
+  /* Danh sách chủ đề theo thứ tự xuất hiện trong file câu hỏi, kèm số câu. */
+  function topicList() {
+    var order = [];
+    var count = {};
+    getBank().forEach(function (q) {
+      var t = q.topic || '';
+      if (!t) return;
+      if (!count[t]) { count[t] = 0; order.push(t); }
+      count[t]++;
+    });
+    return order.map(function (t) { return { name: t, count: count[t] }; });
+  }
+
+  function initTopicSelect() {
+    var select = el.settings.elements.topic;
+    var topics = topicList();
+    var all = document.createElement('option');
+    all.value = '';
+    all.textContent = '🎯 Tất cả chủ đề (' + getBank().length + ' câu)';
+    select.appendChild(all);
+    topics.forEach(function (t) {
+      var opt = document.createElement('option');
+      opt.value = t.name;
+      opt.textContent = (TOPIC_ICONS[t.name] || '📚') + ' ' + t.name + ' (' + t.count + ' câu)';
+      select.appendChild(opt);
+    });
+    // Chủ đề đã lưu không còn trong bộ câu hỏi thì quay về "Tất cả".
+    var known = topics.some(function (t) { return t.name === state.settings.topic; });
+    if (!known) state.settings.topic = '';
+    select.value = state.settings.topic;
+  }
+
   function updateBankStatus() {
     var total = getBank().length;
     var fresh = freshQuestions();
     var played = total - fresh.length;
     var freshMath = fresh.filter(isMath).length;
+    var topic = state.settings.topic;
     var text;
-    if (!played) {
+    var empty;
+    if (topic) {
+      // Đang chọn một chủ đề: báo số câu mới còn lại của chủ đề đó.
+      var topicTotal = getBank().filter(inTopic).length;
+      var topicFresh = fresh.filter(inTopic).length;
+      empty = !topicFresh;
+      if (empty) {
+        text = 'Bé đã chơi hết ' + topicTotal + ' câu của chủ đề “' + topic + '”. Bấm Bắt đầu để chơi lại chủ đề này, hoặc chọn chủ đề khác.';
+      } else {
+        text = 'Chủ đề “' + topic + '”: còn ' + topicFresh + '/' + topicTotal + ' câu mới.';
+        if (topicFresh < state.settings.count) text += ' Lượt sau chỉ có ' + topicFresh + ' câu.';
+      }
+      if (played) text += ' Cả bộ: đã chơi ' + played + '/' + total + ' câu.';
+    } else if (!played) {
       text = 'Có ' + total + ' câu hỏi, bé chưa chơi câu nào.';
     } else if (!fresh.length) {
+      empty = true;
       text = 'Bé đã chơi hết ' + total + ' câu. Bấm Reset để chơi lại từ đầu.';
     } else {
       text = 'Đã chơi ' + played + '/' + total + ' câu. Còn ' + fresh.length + ' câu mới (' + freshMath + ' câu toán tư duy).';
       if (fresh.length < state.settings.count) text += ' Lượt sau chỉ có ' + fresh.length + ' câu.';
     }
     el.bankStatus.textContent = text;
-    el.bankStatus.classList.toggle('is-empty', !fresh.length);
+    el.bankStatus.classList.toggle('is-empty', !!empty);
     el.btnReset.disabled = !played;
     updateReviewUI();
   }
@@ -328,6 +393,7 @@
 
   function initSettingsForm() {
     var form = el.settings;
+    initTopicSelect();
     setRadio('count', state.settings.count);
     setRadio('time', state.settings.time);
     form.elements.read.checked = state.settings.read;
@@ -345,7 +411,8 @@
       if (t.name === 'count' || t.name === 'time') state.settings[t.name] = Number(t.value);
       if (t.name === 'read' || t.name === 'sound') state.settings[t.name] = t.checked;
       if (t.name === 'sound') applySound();
-      if (t.name === 'count') updateBankStatus();
+      if (t.name === 'topic') state.settings.topic = t.value;
+      if (t.name === 'count' || t.name === 'topic') updateBankStatus();
       saveSettings();
       Sound.click();
     });
@@ -520,14 +587,24 @@
       state.mode = 'review'; // ôn lại những câu bé đã trả lời sai
     } else {
       state.mode = 'normal';
-      // Chỉ chọn những câu chưa xuất hiện. Hết câu mới thì hỏi có muốn Reset không.
-      pool = freshQuestions();
+      // Chỉ chọn những câu chưa xuất hiện, thuộc chủ đề đang chọn (mặc định là tất cả chủ đề).
+      var topic = state.settings.topic;
+      pool = freshQuestions().filter(inTopic);
       if (!pool.length) {
-        if (!window.confirm('Bé đã chơi hết ' + bank.length + ' câu hỏi rồi!\nBấm OK để reset và chơi lại từ đầu.')) return;
-        resetSeen();
-        pool = bank;
+        if (topic) {
+          // Hết câu mới của chủ đề này: chỉ cho các câu của chủ đề này xuất hiện lại.
+          var topicBank = bank.filter(inTopic);
+          if (!window.confirm('Bé đã chơi hết ' + topicBank.length + ' câu của chủ đề “' + topic + '” rồi!\nBấm OK để chơi lại các câu của chủ đề này.')) return;
+          resetSeen(topicBank);
+          pool = topicBank;
+        } else {
+          if (!window.confirm('Bé đã chơi hết ' + bank.length + ' câu hỏi rồi!\nBấm OK để reset và chơi lại từ đầu.')) return;
+          resetSeen();
+          pool = bank;
+        }
       }
     }
+    state.playTopic = state.mode === 'normal' ? state.settings.topic : '';
     state.questions = pickQuestions(pool, state.settings.count);
     state.index = 0;
     state.score = 0;
@@ -602,7 +679,8 @@
     el.qTopic.textContent = q.topic || '';
     el.qTopic.hidden = !q.topic;
     el.qText.textContent = q.text;
-    el.progressText.textContent = (state.mode === 'review' ? 'Ôn tập · ' : '') + 'Câu ' + n + '/' + state.questions.length;
+    var prefix = state.mode === 'review' ? 'Ôn tập · ' : (state.playTopic ? state.playTopic + ' · ' : '');
+    el.progressText.textContent = prefix + 'Câu ' + n + '/' + state.questions.length;
     renderArt(q);
     updateDots();
 
@@ -786,7 +864,9 @@
     }
 
     // Giấy khen: khi bé trả lời đúng hết trong một lượt chơi câu mới.
-    state.certInfo = perfect && state.mode === 'normal' ? { score: score, total: total, date: new Date() } : null;
+    state.certInfo = perfect && state.mode === 'normal'
+      ? { score: score, total: total, date: new Date(), topic: state.playTopic }
+      : null;
     el.btnCert.hidden = !state.certInfo;
 
     // Mỗi lượt chơi xong, bé nhận 1 sticker.
@@ -928,7 +1008,8 @@
     var name = cleanName(state.settings.name || '');
     var d = info.date;
     el.certName.textContent = name ? 'Bé ' + name : 'Bé ngoan';
-    el.certReason.textContent = 'Đã trả lời đúng ' + info.score + '/' + info.total + ' câu hỏi và rung được chuông vàng';
+    el.certReason.textContent = 'Đã trả lời đúng ' + info.score + '/' + info.total + ' câu hỏi' +
+      (info.topic ? ' chủ đề “' + info.topic + '”' : '') + ' và rung được chuông vàng';
     el.certDate.textContent = 'Ngày ' + d.getDate() + ' tháng ' + (d.getMonth() + 1) + ' năm ' + d.getFullYear();
     el.cert.hidden = false;
     el.certPrint.focus({ preventScroll: true });
