@@ -3,6 +3,7 @@
   'use strict';
 
   var STORAGE_KEY = 'rung-chuong-vang.settings';
+  var SEEN_KEY = 'rung-chuong-vang.seen'; // các câu hỏi đã xuất hiện, giữ đến khi bấm Reset
   var DEFAULTS = { count: 10, time: 20, read: true, sound: true };
   var COUNTS = [5, 10, 15, 20];
   var TIMES = [0, 10, 15, 20, 30];
@@ -67,11 +68,14 @@
     resultScore: $('result-score'),
     resultMessage: $('result-message'),
     btnAgain: $('btn-again'),
-    btnHome2: $('btn-home-2')
+    btnHome2: $('btn-home-2'),
+    bankStatus: $('bank-status'),
+    btnReset: $('btn-reset')
   };
 
   var state = {
     settings: loadSettings(),
+    seen: loadSeen(),   // { mã câu hỏi: 1 } cho các câu đã xuất hiện
     questions: [],
     index: 0,
     score: 0,
@@ -100,6 +104,76 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.settings)); } catch (e) { /* bỏ qua */ }
   }
 
+  /* ---------------- Câu hỏi đã xuất hiện ---------------- */
+
+  /* Mã ngắn cho mỗi câu hỏi, tính từ nội dung câu hỏi (băm FNV-1a).
+     Sửa nội dung một câu thì câu đó được tính là câu mới. */
+  function questionKey(q) {
+    var s = [q.text, q.emoji || '', q.image || '', q.choices.join('|'), q.answer].join('\u241f');
+    var h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0).toString(36);
+  }
+
+  function loadSeen() {
+    var seen = {};
+    try {
+      var list = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]');
+      if (Array.isArray(list)) list.forEach(function (k) { if (typeof k === 'string') seen[k] = 1; });
+    } catch (e) { /* bắt đầu lại từ đầu */ }
+    return seen;
+  }
+
+  function saveSeen() {
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(Object.keys(state.seen))); } catch (e) { /* bỏ qua */ }
+  }
+
+  function markSeen(q) {
+    var key = questionKey(q);
+    if (state.seen[key]) return;
+    state.seen[key] = 1;
+    saveSeen();
+  }
+
+  function resetSeen() {
+    state.seen = {};
+    saveSeen();
+    updateBankStatus();
+  }
+
+  var bankCache = null;
+  function getBank() {
+    if (!bankCache) bankCache = validQuestions();
+    return bankCache;
+  }
+
+  /* Các câu hỏi chưa xuất hiện. */
+  function freshQuestions() {
+    return getBank().filter(function (q) { return !state.seen[questionKey(q)]; });
+  }
+
+  function updateBankStatus() {
+    var total = getBank().length;
+    var fresh = freshQuestions();
+    var played = total - fresh.length;
+    var freshMath = fresh.filter(isMath).length;
+    var text;
+    if (!played) {
+      text = 'Có ' + total + ' câu hỏi, bé chưa chơi câu nào.';
+    } else if (!fresh.length) {
+      text = 'Bé đã chơi hết ' + total + ' câu. Bấm Reset để chơi lại từ đầu.';
+    } else {
+      text = 'Đã chơi ' + played + '/' + total + ' câu. Còn ' + fresh.length + ' câu mới (' + freshMath + ' câu toán tư duy).';
+      if (fresh.length < state.settings.count) text += ' Lượt sau chỉ có ' + fresh.length + ' câu.';
+    }
+    el.bankStatus.textContent = text;
+    el.bankStatus.classList.toggle('is-empty', !fresh.length);
+    el.btnReset.disabled = !played;
+  }
+
   function setRadio(name, value) {
     var input = el.settings.querySelector('input[name="' + name + '"][value="' + value + '"]');
     if (input) input.checked = true;
@@ -117,6 +191,7 @@
       if (t.name === 'count' || t.name === 'time') state.settings[t.name] = Number(t.value);
       if (t.name === 'read' || t.name === 'sound') state.settings[t.name] = t.checked;
       if (t.name === 'sound') applySound();
+      if (t.name === 'count') updateBankStatus();
       saveSettings();
       Sound.click();
     });
@@ -279,12 +354,19 @@
     Sound.unlock();
     Speech.unlock();
 
-    var bank = validQuestions();
+    var bank = getBank();
     if (!bank.length) {
       window.alert('Chưa có câu hỏi nào. Hãy thêm câu hỏi vào file js/questions.js');
       return;
     }
-    state.questions = pickQuestions(bank, state.settings.count);
+    // Chỉ chọn những câu chưa xuất hiện. Hết câu mới thì hỏi có muốn Reset không.
+    var fresh = freshQuestions();
+    if (!fresh.length) {
+      if (!window.confirm('Bé đã chơi hết ' + bank.length + ' câu hỏi rồi!\nBấm OK để reset và chơi lại từ đầu.')) return;
+      resetSeen();
+      fresh = bank;
+    }
+    state.questions = pickQuestions(fresh, state.settings.count);
     state.index = 0;
     state.score = 0;
     state.results = [];
@@ -312,6 +394,7 @@
     state.phase = 'question';
     stopTimer();
     renderQuestion(q);
+    markSeen(q); // câu đã hiện ra thì không xuất hiện lại cho đến khi bấm Reset
     resetTimerUI();
 
     function begin() {
@@ -557,6 +640,7 @@
     Speech.cancel();
     Confetti.stop();
     el.feedback.hidden = true;
+    updateBankStatus();
     showScreen('start');
     el.btnStart.focus({ preventScroll: true });
   }
@@ -656,6 +740,12 @@
     el.btnNext.addEventListener('click', next);
     el.btnHome.addEventListener('click', goHome);
     el.btnHome2.addEventListener('click', goHome);
+    el.btnReset.addEventListener('click', function () {
+      var total = getBank().length;
+      if (!window.confirm('Cho tất cả ' + total + ' câu hỏi xuất hiện lại từ đầu?')) return;
+      resetSeen();
+      Sound.click();
+    });
     el.btnListen.addEventListener('click', function () {
       if (state.phase === 'question') Speech.speak(questionSpeech(state.questions[state.index]));
     });
@@ -711,6 +801,7 @@
     initSettingsForm();
     applySound();
     bindEvents();
+    updateBankStatus();
 
     // Giọng đọc có thể tải chậm: chờ một chút trước khi báo "không có giọng đọc".
     el.btnListen.hidden = !Speech.isAvailable();
