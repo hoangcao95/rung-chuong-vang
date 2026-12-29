@@ -7,13 +7,6 @@
   var WRONG_KEY = 'rung-chuong-vang.wrong'; // các câu bé trả lời sai, dùng cho "Ôn lại câu sai"
   var STICKER_KEY = 'rung-chuong-vang.stickers'; // các sticker bé đã nhận
   var DEFAULTS = { count: 10, time: 20, read: true, sound: true, name: 'Beo', topic: '' }; // topic '' = tất cả chủ đề
-  // Hình nhỏ cạnh tên chủ đề trong ô chọn. Chủ đề mới chưa có ở đây sẽ dùng hình 📚.
-  var TOPIC_ICONS = {
-    'Toán tư duy': '🔢', 'Dinh dưỡng': '🥦', 'Thực vật': '🌻', 'Nông trại': '🚜', 'Động vật': '🐘',
-    'Tự nhiên': '🌈', 'Bản thân': '🧒', 'Thể chất': '⚽', 'Bé ngoan': '💖', 'An toàn': '🦺',
-    'Giao thông': '🚦', 'Nghề nghiệp': '👷', 'Truyện & Ehon': '📖', 'Âm nhạc': '🎵', 'Tiếng Anh': '🔤',
-    'Nhật Bản': '🌸', 'Quê hương': '🏞️', 'Lễ hội': '🏮', 'Trường của bé': '🏫'
-  };
   var COUNTS = [5, 10, 15, 20];
   var TIMES = [0, 10, 15, 20, 30];
   var RING_LENGTH = 326.73; // chu vi vòng đếm giờ: 2 * PI * 52
@@ -314,40 +307,66 @@
 
   /* ---------------- Chủ đề ---------------- */
 
-  /* Câu hỏi có thuộc chủ đề đang chọn không (chưa chọn chủ đề = tất cả). */
-  function inTopic(q) {
-    return !state.settings.topic || (q.topic || '') === state.settings.topic;
-  }
-
-  /* Danh sách chủ đề theo thứ tự xuất hiện trong file câu hỏi, kèm số câu. */
-  function topicList() {
-    var order = [];
+  /* Các nhóm chủ đề (khai báo trong questions.js), kèm số câu của mỗi nhóm.
+     Chủ đề chưa thuộc nhóm nào được thêm thành một mục riêng ở cuối. */
+  var groupCache = null;
+  function topicGroups() {
+    if (groupCache) return groupCache;
     var count = {};
+    var order = [];
     getBank().forEach(function (q) {
       var t = q.topic || '';
       if (!t) return;
       if (!count[t]) { count[t] = 0; order.push(t); }
       count[t]++;
     });
-    return order.map(function (t) { return { name: t, count: count[t] }; });
+    var used = {};
+    var groups = [];
+    (Array.isArray(window.TOPIC_GROUPS) ? window.TOPIC_GROUPS : []).forEach(function (g) {
+      if (!g || !g.name || !Array.isArray(g.topics)) return;
+      var topics = g.topics.filter(function (t) { return count[t] && !used[t]; });
+      topics.forEach(function (t) { used[t] = 1; });
+      var n = sum(topics.map(function (t) { return count[t]; }));
+      if (n) groups.push({ name: String(g.name), icon: g.icon || '📚', topics: topics, count: n });
+    });
+    order.forEach(function (t) {
+      if (!used[t]) groups.push({ name: t, icon: '📚', topics: [t], count: count[t] });
+    });
+    groupCache = groups;
+    return groups;
+  }
+
+  function findGroup(name) {
+    return topicGroups().filter(function (g) { return g.name === name; })[0] || null;
+  }
+
+  /* Câu hỏi có thuộc nhóm chủ đề đang chọn không (chưa chọn = tất cả chủ đề). */
+  function inTopic(q) {
+    if (!state.settings.topic) return true;
+    var group = findGroup(state.settings.topic);
+    return !!group && group.topics.indexOf(q.topic || '') >= 0;
   }
 
   function initTopicSelect() {
     var select = el.settings.elements.topic;
-    var topics = topicList();
+    var groups = topicGroups();
     var all = document.createElement('option');
     all.value = '';
     all.textContent = '🎯 Tất cả chủ đề (' + getBank().length + ' câu)';
     select.appendChild(all);
-    topics.forEach(function (t) {
+    groups.forEach(function (g) {
       var opt = document.createElement('option');
-      opt.value = t.name;
-      opt.textContent = (TOPIC_ICONS[t.name] || '📚') + ' ' + t.name + ' (' + t.count + ' câu)';
+      opt.value = g.name;
+      opt.textContent = g.icon + ' ' + g.name + ' (' + g.count + ' câu)';
       select.appendChild(opt);
     });
-    // Chủ đề đã lưu không còn trong bộ câu hỏi thì quay về "Tất cả".
-    var known = topics.some(function (t) { return t.name === state.settings.topic; });
-    if (!known) state.settings.topic = '';
+    // Lựa chọn đã lưu là một chủ đề nhỏ (bản cũ) thì chuyển sang nhóm chứa nó.
+    // Không tìm thấy thì quay về "Tất cả chủ đề".
+    if (state.settings.topic && !findGroup(state.settings.topic)) {
+      var owner = groups.filter(function (g) { return g.topics.indexOf(state.settings.topic) >= 0; })[0];
+      state.settings.topic = owner ? owner.name : '';
+      saveSettings();
+    }
     select.value = state.settings.topic;
   }
 
@@ -651,7 +670,8 @@
      Nếu có đáp án chỉ là hình, chỉ hỏi "Bé chọn A, B hay C?". */
   function questionSpeech(q) {
     var spoken = q.options.map(stripEmoji);
-    var readable = spoken.every(function (t) { return READABLE.test(t); });
+    // readChoices: false (ví dụ câu nhận biết chữ cái): không đọc đáp án để bé tự nhận ra.
+    var readable = q.readChoices !== false && spoken.every(function (t) { return READABLE.test(t); });
     var options = readable
       ? spoken.map(function (t, i) { return LETTERS[i] + ', ' + t + '.'; }).join(' ')
       : 'Bé chọn A, B hay C?';
@@ -664,7 +684,7 @@
     if (state.phase !== 'question') return;
     var q = state.questions[state.index];
     var text = stripEmoji(q.options[i]);
-    if (READABLE.test(text)) Speech.speak(LETTERS[i] + '. ' + text);
+    if (q.readChoices !== false && READABLE.test(text)) Speech.speak(LETTERS[i] + '. ' + text);
   }
 
   function fillChoice(btn, text, i, many) {
@@ -694,7 +714,7 @@
     // Nút loa chỉ hiện với đáp án có chữ (đáp án chỉ có hình thì bé nhìn là biết).
     el.answersBox.classList.remove('is-locked');
     el.listenBtns.forEach(function (b, i) {
-      b.hidden = !Speech.isAvailable() || !READABLE.test(stripEmoji(q.options[i]));
+      b.hidden = q.readChoices === false || !Speech.isAvailable() || !READABLE.test(stripEmoji(q.options[i]));
     });
     restartAnimation(el.card, 'is-entering');
   }

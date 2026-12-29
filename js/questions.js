@@ -16,10 +16,29 @@
  *   choices : đúng 3 đáp án (chữ, số, hình emoji, hoặc emoji kèm chữ).
  *   answer  : đáp án đúng, viết giống hệt một đáp án trong choices.
  *   explain : lời giải thích ngắn, hiện ra sau khi bé trả lời.
+ *   readChoices : (không bắt buộc) ghi false để trang không đọc to các đáp án,
+ *             ví dụ câu nhận biết chữ cái (đọc to thì bé nghe được đáp án).
  *
  * Khi chơi, thứ tự A, B, C được đảo ngẫu nhiên. Mỗi lượt chơi xếp câu hỏi
  * từ dễ đến khó, và một nửa số câu là toán tư duy.
  */
+/*
+ * NHÓM CHỦ ĐỀ: các chủ đề nhỏ được gộp thành nhóm lớn để chọn trong ô "Chủ đề".
+ *   name   : tên nhóm hiện trong ô chọn
+ *   icon   : hình nhỏ cạnh tên nhóm
+ *   topics : các chủ đề thuộc nhóm, viết giống hệt chữ trong "topic" của câu hỏi
+ * Chủ đề nào chưa được xếp vào nhóm nào sẽ tự hiện thành một mục riêng ở cuối danh sách.
+ */
+window.TOPIC_GROUPS = [
+  { name: "Toán tư duy", icon: "🔢", topics: ["Toán tư duy"] },
+  { name: "Tiếng Việt", icon: "✏️", topics: ["Tiếng Việt"] },
+  { name: "Thiên nhiên & con vật", icon: "🌳", topics: ["Động vật", "Thực vật", "Nông trại", "Tự nhiên"] },
+  { name: "Cơ thể & sức khỏe", icon: "💪", topics: ["Bản thân", "Dinh dưỡng", "Thể chất"] },
+  { name: "Bé ngoan & an toàn", icon: "💖", topics: ["Bé ngoan", "Trường của bé", "An toàn", "Giao thông"] },
+  { name: "Truyện, nhạc & tiếng Anh", icon: "📖", topics: ["Truyện & Ehon", "Âm nhạc", "Tiếng Anh"] },
+  { name: "Nghề nghiệp & văn hóa", icon: "🏮", topics: ["Nghề nghiệp", "Quê hương", "Lễ hội", "Nhật Bản"] }
+];
+
 window.QUESTIONS = [
   // ================= TOÁN TƯ DUY – DỄ =================
   { level: 1, topic: "Toán tư duy", emoji: "🌸 🌸 🌸", text: "Có mấy bông hoa anh đào?", choices: ["2", "3", "4"], answer: "3", explain: "Bé đếm nhé: 1, 2, 3. Có 3 bông hoa anh đào." },
@@ -210,6 +229,46 @@ window.QUESTIONS = [
   { level: 3, topic: "Toán tư duy", emoji: "🧦 🧦 🧦 🧦", text: "Có 4 chiếc tất. Ghép được mấy đôi tất?", choices: ["1", "2", "4"], answer: "2", explain: "Mỗi đôi có 2 chiếc. 4 chiếc tất ghép được 2 đôi." },
   { level: 3, topic: "Toán tư duy", emoji: "🐶 🐶 🦴 🦴 🦴", text: "Mỗi chú chó 1 khúc xương. Số xương thế nào?", choices: ["Thừa 1 khúc", "Thiếu 1 khúc", "Vừa đủ"], answer: "Thừa 1 khúc", explain: "Có 2 chú chó mà có 3 khúc xương, nên thừa 1 khúc." },
   { level: 3, topic: "Toán tư duy", emoji: "🐦 🌳", text: "Con chim đậu trên cành cây. Cành cây ở đâu so với con chim?", choices: ["Ở dưới con chim", "Ở trên con chim", "Ở trong con chim"], answer: "Ở dưới con chim", explain: "Chim đậu ở trên cành, nên cành cây ở dưới con chim." },
+
+  // ================= TIẾNG VIỆT =================
+  // readChoices: false = không đọc to các đáp án (câu nhận biết chữ cái: đọc to thì bé nghe được đáp án).
+  { level: 1, topic: "Tiếng Việt", emoji: "🔍", text: "Từ nào chỉ con vật?", choices: ["🐱 Con mèo", "🪑 Cái ghế", "⚽ Quả bóng"], answer: "🐱 Con mèo", explain: "Con mèo là con vật. Cái ghế là đồ dùng, quả bóng là đồ chơi." },
+  { level: 1, topic: "Tiếng Việt", emoji: "🔍", text: "Từ nào chỉ một loại quả?", choices: ["🍊 Quả cam", "🚲 Xe đạp", "🐟 Con cá"], answer: "🍊 Quả cam", explain: "Quả cam là một loại quả. Xe đạp là xe, con cá là con vật." },
+  { level: 1, topic: "Tiếng Việt", emoji: "🏃", text: "Bạn nhỏ đang làm gì?", choices: ["Chạy", "Ngủ", "Ăn"], answer: "Chạy", explain: "Bạn nhỏ đang chạy. “Chạy” là từ chỉ hoạt động." },
+  { level: 1, topic: "Tiếng Việt", emoji: "😴", text: "Bạn này đang làm gì?", choices: ["Ngủ", "Hát", "Nhảy"], answer: "Ngủ", explain: "Bạn ấy đang ngủ say." },
+  { level: 1, topic: "Tiếng Việt", emoji: "😀 😢", text: "Khuôn mặt nào đang vui?", choices: ["😀", "😢", "😠"], answer: "😀", explain: "Khuôn mặt đang cười là đang vui. Khuôn mặt khóc là đang buồn." },
+  { level: 1, topic: "Tiếng Việt", emoji: "🤔", text: "Câu đố: “Con gì mào đỏ, gáy ò ó o, sáng sớm tinh mơ, gọi người thức dậy?”", choices: ["🐓 Con gà trống", "🦆 Con vịt", "🐱 Con mèo"], answer: "🐓 Con gà trống", explain: "Gà trống có mào đỏ, sáng sớm gáy “ò ó o” gọi mọi người dậy." },
+  { level: 1, topic: "Tiếng Việt", emoji: "✏️", text: "Đây là cái gì?", choices: ["Bút chì", "Thước kẻ", "Cục tẩy"], answer: "Bút chì", explain: "Đây là cây bút chì, bé dùng để vẽ và tập tô." },
+  { level: 2, topic: "Tiếng Việt", emoji: "✏️", text: "Đâu là chữ o?", choices: ["o", "a", "e"], answer: "o", readChoices: false, explain: "Chữ o tròn như quả trứng gà." },
+  { level: 2, topic: "Tiếng Việt", emoji: "✏️", text: "Đâu là chữ a?", choices: ["e", "a", "o"], answer: "a", readChoices: false, explain: "Chữ a có một nét cong tròn và một nét thẳng ở bên phải." },
+  { level: 2, topic: "Tiếng Việt", emoji: "✏️", text: "Đâu là chữ e?", choices: ["o", "i", "e"], answer: "e", readChoices: false, explain: "Chữ e có một nét ngang và một nét cong." },
+  { level: 2, topic: "Tiếng Việt", emoji: "✏️", text: "Đâu là chữ i?", choices: ["i", "a", "o"], answer: "i", readChoices: false, explain: "Chữ i có một nét thẳng và một dấu chấm ở trên." },
+  { level: 2, topic: "Tiếng Việt", emoji: "🐘 🐜", text: "Ngược với “to” là gì?", choices: ["Nhỏ", "Cao", "Nặng"], answer: "Nhỏ", explain: "To và nhỏ là hai từ ngược nghĩa: con voi to, con kiến nhỏ." },
+  { level: 2, topic: "Tiếng Việt", emoji: "🔥 🧊", text: "Ngược với “nóng” là gì?", choices: ["Lạnh", "To", "Nhanh"], answer: "Lạnh", explain: "Lửa thì nóng, nước đá thì lạnh. Nóng và lạnh ngược nghĩa nhau." },
+  { level: 2, topic: "Tiếng Việt", emoji: "☀️ 🌙", text: "Ngược với “ngày” là gì?", choices: ["Đêm", "Mưa", "Gió"], answer: "Đêm", explain: "Ban ngày có ông mặt trời, ban đêm có mặt trăng." },
+  { level: 2, topic: "Tiếng Việt", emoji: "🎨", text: "Từ nào chỉ màu sắc?", choices: ["Màu xanh", "Con chó", "Ăn cơm"], answer: "Màu xanh", explain: "Xanh, đỏ, tím, vàng là các từ chỉ màu sắc." },
+  { level: 2, topic: "Tiếng Việt", emoji: "🎤", text: "Từ nào chỉ hoạt động?", choices: ["Hát", "Cái bàn", "Màu đỏ"], answer: "Hát", explain: "Hát, múa, chạy, nhảy là các từ chỉ hoạt động." },
+  { level: 2, topic: "Tiếng Việt", emoji: "👵", text: "Mẹ của mẹ, bé gọi là gì?", choices: ["Bà ngoại", "Bà nội", "Cô giáo"], answer: "Bà ngoại", explain: "Mẹ của mẹ là bà ngoại. Mẹ của bố là bà nội." },
+  { level: 2, topic: "Tiếng Việt", emoji: "👴", text: "Bố của bố, bé gọi là gì?", choices: ["Ông nội", "Ông ngoại", "Chú bảo vệ"], answer: "Ông nội", explain: "Bố của bố là ông nội. Bố của mẹ là ông ngoại." },
+  { level: 2, topic: "Tiếng Việt", emoji: "🧒 🧒", text: "Điền tiếp câu đồng dao: “Dung dăng dung dẻ, dắt trẻ đi…”", choices: ["chơi", "ngủ", "tắm"], answer: "chơi", explain: "“Dung dăng dung dẻ, dắt trẻ đi chơi.”" },
+  { level: 2, topic: "Tiếng Việt", emoji: "🧒 🧒", text: "Điền tiếp câu đồng dao: “Kéo cưa lừa xẻ, ông thợ nào…”", choices: ["khỏe", "yếu", "giỏi"], answer: "khỏe", explain: "“Kéo cưa lừa xẻ, ông thợ nào khỏe, về ăn cơm vua.”" },
+  { level: 2, topic: "Tiếng Việt", emoji: "🤔", text: "Câu đố: “Con gì đuôi ngắn tai dài, mắt hồng lông mượt, có tài chạy nhanh?”", choices: ["🐰 Con thỏ", "🐱 Con mèo", "🐶 Con chó"], answer: "🐰 Con thỏ", explain: "Con thỏ có đuôi ngắn, tai dài, mắt hồng và chạy rất nhanh." },
+  { level: 2, topic: "Tiếng Việt", emoji: "🤔", text: "Câu đố: “Con gì ăn no, bụng to mắt híp, mồm kêu ụt ịt, nằm thở phì phò?”", choices: ["🐷 Con lợn", "🐮 Con bò", "🐔 Con gà"], answer: "🐷 Con lợn", explain: "Con lợn ăn no bụng to, mồm kêu “ụt ịt”." },
+  { level: 2, topic: "Tiếng Việt", emoji: "🚻", text: "Biển này chỉ nơi nào?", choices: ["Nhà vệ sinh", "Bếp ăn", "Lớp học"], answer: "Nhà vệ sinh", explain: "Biển có hình bạn trai và bạn gái là biển chỉ nhà vệ sinh." },
+  { level: 3, topic: "Tiếng Việt", emoji: "✏️", text: "Chữ nào “đội mũ”?", choices: ["ô", "o", "ơ"], answer: "ô", readChoices: false, explain: "“O tròn như quả trứng gà, ô thì đội mũ, ơ thời mang râu.”" },
+  { level: 3, topic: "Tiếng Việt", emoji: "✏️", text: "Chữ nào “mang râu”?", choices: ["ơ", "ô", "o"], answer: "ơ", readChoices: false, explain: "“O tròn như quả trứng gà, ô thì đội mũ, ơ thời mang râu.”" },
+  { level: 3, topic: "Tiếng Việt", emoji: "🐟", text: "Tiếng “cá” bắt đầu bằng chữ gì?", choices: ["c", "b", "m"], answer: "c", readChoices: false, explain: "“Cá” bắt đầu bằng chữ c: cờ – a – ca – sắc – cá." },
+  { level: 3, topic: "Tiếng Việt", emoji: "🐄", text: "Tiếng “bò” bắt đầu bằng chữ gì?", choices: ["b", "d", "m"], answer: "b", readChoices: false, explain: "“Bò” bắt đầu bằng chữ b: bờ – o – bo – huyền – bò." },
+  { level: 3, topic: "Tiếng Việt", emoji: "🐝", text: "Tiếng “ong” bắt đầu bằng chữ gì?", choices: ["o", "a", "e"], answer: "o", readChoices: false, explain: "“Ong” bắt đầu bằng chữ o." },
+  { level: 3, topic: "Tiếng Việt", emoji: "🐱", text: "Tiếng nào có vần giống tiếng “mèo”?", choices: ["kẹo", "cá", "bò"], answer: "kẹo", explain: "“Mèo” và “kẹo” cùng có vần “eo”." },
+  { level: 3, topic: "Tiếng Việt", emoji: "🐱", text: "Từ “con mèo” có mấy tiếng?", choices: ["1", "2", "3"], answer: "2", explain: "Bé vỗ tay theo từng tiếng: con – mèo. Có 2 tiếng." },
+  { level: 3, topic: "Tiếng Việt", emoji: "☀️", text: "Từ “ông mặt trời” có mấy tiếng?", choices: ["2", "3", "4"], answer: "3", explain: "Bé vỗ tay theo từng tiếng: ông – mặt – trời. Có 3 tiếng." },
+  { level: 3, topic: "Tiếng Việt", emoji: "🐢 🐰", text: "Ngược với “nhanh” là gì?", choices: ["Chậm", "Cao", "Đẹp"], answer: "Chậm", explain: "Thỏ chạy nhanh, rùa bò chậm. Nhanh và chậm ngược nghĩa nhau." },
+  { level: 3, topic: "Tiếng Việt", emoji: "😀 😢", text: "Ngược với “vui” là gì?", choices: ["Buồn", "Ngoan", "Khỏe"], answer: "Buồn", explain: "Vui và buồn là hai từ ngược nghĩa nhau." },
+  { level: 3, topic: "Tiếng Việt", emoji: "📄 ⛵", text: "Trong bài thơ “Bàn tay cô giáo”, cô gấp tờ giấy trắng thành cái gì?", choices: ["Chiếc thuyền", "Con chim", "Cái nón"], answer: "Chiếc thuyền", explain: "“Một tờ giấy trắng, cô gấp cong cong, thoắt cái đã xong, chiếc thuyền xinh quá!”" },
+  { level: 3, topic: "Tiếng Việt", emoji: "🌼", text: "Trong bài thơ “Hoa kết trái”, hoa mướp có màu gì?", choices: ["Màu vàng", "Màu tím", "Màu đỏ"], answer: "Màu vàng", explain: "“Hoa cà tim tím, hoa mướp vàng vàng.”" },
+  { level: 3, topic: "Tiếng Việt", emoji: "🤔", text: "Câu đố: “Da cóc mà bọc bột lọc, bột lọc mà bọc hòn than.” Là quả gì?", choices: ["Quả nhãn", "Quả cam", "Quả chuối"], answer: "Quả nhãn", explain: "Quả nhãn có vỏ sần như da cóc, cùi trắng như bột lọc, hạt đen như hòn than." },
+  { level: 3, topic: "Tiếng Việt", emoji: "⚠️", text: "Biển hình tam giác màu vàng có dấu chấm than nghĩa là gì?", choices: ["Nguy hiểm, phải cẩn thận", "Chỗ để chơi", "Chỗ ăn cơm"], answer: "Nguy hiểm, phải cẩn thận", explain: "Biển tam giác vàng có dấu chấm than báo hiệu nguy hiểm. Bé tránh xa và hỏi người lớn nhé." },
 
   // ================= GIÁO DỤC DINH DƯỠNG =================
   { level: 1, topic: "Dinh dưỡng", emoji: "🍽️", text: "Trước khi ăn, bé phải làm gì?", choices: ["🧼 Rửa tay sạch sẽ", "⚽ Đá bóng", "📺 Xem ti vi"], answer: "🧼 Rửa tay sạch sẽ", explain: "Rửa tay bằng xà phòng trước khi ăn giúp bé không bị đau bụng." },
