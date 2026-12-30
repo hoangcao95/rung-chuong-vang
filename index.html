@@ -4,13 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Rung Chuông Vàng – Bé vui học 4–5 tuổi</title>
-  <meta name="description" content="Trò chơi trả lời câu hỏi Đúng – Sai theo phong cách Rung Chuông Vàng, dành cho bé 4–5 tuổi.">
+  <meta name="description" content="Trò chơi Rung Chuông Vàng cho bé 4–5 tuổi: trả lời câu hỏi chọn đáp án A, B, C về toán tư duy, tiếng Việt, thiên nhiên, bé ngoan và nhiều chủ đề khác.">
   <meta name="theme-color" content="#0b2170">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%94%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&amp;display=swap">
-  <link rel="stylesheet" href="css/style.css">
+  <!-- Phông chữ tải không chặn trang: mạng chậm thì trang vẫn hiện ngay bằng phông có sẵn. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&amp;display=swap"></noscript>
+  <!-- ?v=...: khi sửa file thì đổi số này để trình duyệt tải bản mới, không dùng bản cũ đã lưu. -->
+  <link rel="stylesheet" href="css/style.css?v=20261229">
 </head>
 <body>
   <!-- Màu vàng, hình chuông và biểu tượng dùng chung -->
@@ -53,9 +56,6 @@
 
     <symbol id="i-star" viewBox="0 0 24 24">
       <path d="M12 1.8l3.1 6.4 7 1-5.1 5 1.2 7L12 17.9l-6.2 3.3 1.2-7-5.1-5 7-1z" fill="url(#g-gold-v)" stroke="#b97c00" stroke-width="1.2" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="i-check" viewBox="0 0 24 24">
-      <polyline points="20 6 9.5 17 4 11.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
     <symbol id="i-cross" viewBox="0 0 24 24">
       <path d="M18 6L6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
@@ -377,12 +377,12 @@
     </div>
   </div>
 
-  <script src="js/questions.js" defer></script>
-  <script src="js/stickers.js" defer></script>
-  <script src="js/sounds.js" defer></script>
-  <script src="js/speech.js" defer></script>
-  <script src="js/confetti.js" defer></script>
-  <script src="js/mascot.js" defer></script>
-  <script src="js/app.js" defer></script>
+  <script src="js/questions.js?v=20261229" defer></script>
+  <script src="js/stickers.js?v=20261229" defer></script>
+  <script src="js/sounds.js?v=20261229" defer></script>
+  <script src="js/speech.js?v=20261229" defer></script>
+  <script src="js/confetti.js?v=20261229" defer></script>
+  <script src="js/mascot.js?v=20261229" defer></script>
+  <script src="js/app.js?v=20261229" defer></script>
 </body>
 </html>
